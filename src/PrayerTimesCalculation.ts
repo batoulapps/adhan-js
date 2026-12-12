@@ -17,6 +17,12 @@ import { shadowLength } from './Madhab.js';
 // latitudes (>= 55°), where angle-based Fajr/Isha may not exist.
 const HIGH_LATITUDE_THRESHOLD = 55;
 
+// Minimum gap enforced after the minute adjustments are applied. One minute is
+// enough to keep consecutive prayers in distinct displayed minutes once the
+// result is rounded, without rejecting legitimate high-latitude days where two
+// prayers really are a few minutes apart.
+const MIN_ADJUSTED_GAP_MS = 60 * 1000;
+
 export interface ValidPrayerTimesResult {
   isValid: true;
   fajr: Date;
@@ -219,33 +225,41 @@ export function computePrayerTimesForDay(
     return { isValid: false };
   }
 
+  // The minute adjustments are applied on top of the times guarded above, and a
+  // method's own adjustments can move a prayer into its neighbour: Moonsighting
+  // Committee shifts dhuhr by +5 and maghrib by +3 (see CalculationMethod), and at
+  // high latitudes the calculated gap between dhuhr and asr can be a few minutes, so
+  // the shift alone can close it. Guard the adjusted times as well, requiring a full
+  // minute between consecutive prayers. A minute survives minute rounding, which
+  // moves a time by at most 30 seconds, so callers never see two prayers land in the
+  // same displayed minute.
+  const adjustedFajr = dateByAddingMinutes(fajrTime, fajrAdjustment);
+  const adjustedSunrise = dateByAddingMinutes(sunriseTime, sunriseAdjustment);
+  const adjustedDhuhr = dateByAddingMinutes(dhuhrTime, dhuhrAdjustment);
+  const adjustedAsr = dateByAddingMinutes(asrTime, asrAdjustment);
+  const adjustedMaghrib = dateByAddingMinutes(maghribTime, maghribAdjustment);
+  const adjustedIsha = dateByAddingMinutes(ishaTime, ishaAdjustment);
+
+  const adjustmentsKeepOrder =
+    timesInOrder(adjustedFajr, adjustedSunrise, MIN_ADJUSTED_GAP_MS) &&
+    timesInOrder(adjustedSunrise, adjustedDhuhr, MIN_ADJUSTED_GAP_MS) &&
+    timesInOrder(adjustedDhuhr, adjustedAsr, MIN_ADJUSTED_GAP_MS) &&
+    timesInOrder(adjustedAsr, adjustedMaghrib, MIN_ADJUSTED_GAP_MS) &&
+    timesInOrder(adjustedMaghrib, adjustedIsha, MIN_ADJUSTED_GAP_MS);
+
+  if (!adjustmentsKeepOrder) {
+    return { isValid: false };
+  }
+
   return {
     isValid: true,
-    fajr: roundedMinute(
-      dateByAddingMinutes(fajrTime, fajrAdjustment),
-      calculationParameters.rounding,
-    ),
-    sunrise: roundedMinute(
-      dateByAddingMinutes(sunriseTime, sunriseAdjustment),
-      calculationParameters.rounding,
-    ),
-    dhuhr: roundedMinute(
-      dateByAddingMinutes(dhuhrTime, dhuhrAdjustment),
-      calculationParameters.rounding,
-    ),
-    asr: roundedMinute(
-      dateByAddingMinutes(asrTime, asrAdjustment),
-      calculationParameters.rounding,
-    ),
+    fajr: roundedMinute(adjustedFajr, calculationParameters.rounding),
+    sunrise: roundedMinute(adjustedSunrise, calculationParameters.rounding),
+    dhuhr: roundedMinute(adjustedDhuhr, calculationParameters.rounding),
+    asr: roundedMinute(adjustedAsr, calculationParameters.rounding),
     sunset: roundedMinute(sunsetTime, calculationParameters.rounding),
-    maghrib: roundedMinute(
-      dateByAddingMinutes(maghribTime, maghribAdjustment),
-      calculationParameters.rounding,
-    ),
-    isha: roundedMinute(
-      dateByAddingMinutes(ishaTime, ishaAdjustment),
-      calculationParameters.rounding,
-    ),
+    maghrib: roundedMinute(adjustedMaghrib, calculationParameters.rounding),
+    isha: roundedMinute(adjustedIsha, calculationParameters.rounding),
   };
 }
 
