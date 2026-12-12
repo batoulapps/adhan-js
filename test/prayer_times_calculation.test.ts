@@ -34,6 +34,41 @@ describe('computePrayerTimesForDay', () => {
     );
   });
 
+  it('checks the method adjustments before the final ordering guard', () => {
+    // Tromso, 2026-12-10. Unadjusted, this module's own solar calculations put
+    // dhuhr at 10:50:21Z and asr at 10:55:29Z: 5.13 minutes apart, so the guard
+    // passes. Moonsighting Committee then applies its documented +5 minute dhuhr
+    // adjustment (see CalculationMethod.MoonsightingCommittee), which leaves the
+    // two prayers 8 seconds apart. The adjusted times are what callers receive, so
+    // the guard has to reject them rather than return dhuhr and asr in the same
+    // displayed minute.
+    const coordinates = new Coordinates(66.5, 15.6);
+    const date = new Date(Date.UTC(2026, 11, 10, 12, 0, 0));
+
+    const withoutDhuhrAdjustment = CalculationMethod.MoonsightingCommittee();
+    withoutDhuhrAdjustment.methodAdjustments = {
+      ...withoutDhuhrAdjustment.methodAdjustments,
+      dhuhr: 0,
+    };
+    const unadjusted = computePrayerTimesForDay(
+      coordinates,
+      date,
+      withoutDhuhrAdjustment,
+    );
+    expect(unadjusted.isValid).toBe(true);
+    if (unadjusted.isValid) {
+      expect(unadjusted.dhuhr.toISOString()).toBe('2026-12-10T10:50:00.000Z');
+      expect(unadjusted.asr.toISOString()).toBe('2026-12-10T10:55:00.000Z');
+    }
+
+    const adjusted = computePrayerTimesForDay(
+      coordinates,
+      date,
+      CalculationMethod.MoonsightingCommittee(),
+    );
+    expect(adjusted.isValid).toBe(false);
+  });
+
   it('returns exactly { isValid: false } with no other fields when times cannot be computed', () => {
     // Arjeplog, Sweden during midnight sun: no resolver configured, so this
     // stays unresolved and must fail.
