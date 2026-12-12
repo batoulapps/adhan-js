@@ -71,9 +71,13 @@ export function isValidDate(date: Date) {
 
 export const MIN_PRAYER_GAP_MS = 5 * 60 * 1000;
 
-export function timesInOrder(a: Date, b: Date): boolean {
+export function timesInOrder(
+  a: Date,
+  b: Date,
+  minimumGapMs: number = MIN_PRAYER_GAP_MS,
+): boolean {
   if (!isValidDate(a) || !isValidDate(b)) {
     return false;
   }
-  return b.getTime() - a.getTime() >= MIN_PRAYER_GAP_MS;
+  return b.getTime() - a.getTime() >= minimumGapMs;
 }
