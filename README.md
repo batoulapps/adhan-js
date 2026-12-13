@@ -248,6 +248,12 @@ var qiblaDirection = Qibla(coordinates);
 
 See `example.html` for a full browser based example.
 
+## Apps using Adhan
+
+A few shipped apps are built on Adhan JS. If yours is too, a one-line entry here is welcome.
+
+- [Simple Prayer](https://github.com/majani-plus/simple-prayer-app) — a free, no-ads prayer times, qibla and prayer log app for iOS, Android, Wear OS, Apple Watch and the web. Open source (MIT), built on Adhan JS via Expo / React Native.
+
 ## Migration
 
 Migrating from version 3.x? Read the [migration guide](MIGRATION.md)
