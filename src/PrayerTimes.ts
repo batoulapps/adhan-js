@@ -1,13 +1,22 @@
 import Prayer from './Prayer.js';
-import CalculationParameters from './CalculationParameters.js';
+import CalculationParameters, {
+  snapshotParameters,
+} from './CalculationParameters.js';
 import Coordinates from './Coordinates.js';
 import { isValidDate } from './DateUtils.js';
-import { computePrayerTimesForDay } from './PrayerTimesCalculation.js';
 import {
   PolarCircleResolution,
   resolvePolarCircle,
 } from './PolarCircleResolution.js';
+import { calculatePrayerDay } from './PrayerDay.js';
+import SolarTime from './SolarTime.js';
 import { ValueOf } from './TypeUtils.js';
+
+// A WeakMap keeps the saved inputs out of public fields and JSON.
+const savedInputs = new WeakMap<
+  PrayerTimes,
+  { solarTime: SolarTime; parameters: CalculationParameters }
+>();
 
 /**
  * Computes prayer times for a given location, date, and set of calculation
@@ -23,8 +32,8 @@ import { ValueOf } from './TypeUtils.js';
  * (or an individual field) before using the times.
  *
  * The same happens when the input is invalid: a latitude outside ±90°, a
- * latitude or longitude that isn't a finite number, a `utcOffset` outside
- * -12 to +14, or an invalid `date`.
+ * non-finite latitude or longitude, a `utcOffset` outside -12 to +14,
+ * or an invalid `date`.
  */
 export default class PrayerTimes {
   // Every field starts as an invalid Date and is only set once all prayer
@@ -43,66 +52,33 @@ export default class PrayerTimes {
     public date: Date,
     public calculationParameters: CalculationParameters,
   ) {
-    // Latitude must be within ±90° and longitude must be a finite number.
-    // Longitude isn't range checked since values outside ±180° wrap around
-    // to the same meridian. The UTC offset is optional but must be a real
-    // offset when given. The date must be a valid Date.
-    const { utcOffset } = coordinates;
-    if (
-      !Number.isFinite(coordinates.latitude) ||
-      Math.abs(coordinates.latitude) > 90 ||
-      !Number.isFinite(coordinates.longitude) ||
-      (utcOffset !== undefined &&
-        utcOffset !== null &&
-        (!Number.isFinite(utcOffset) || utcOffset < -12 || utcOffset > 14)) ||
-      !isValidDate(date)
-    ) {
-      return;
-    }
-
-    // Compute times for the requested location and date. This only fails near
-    // the polar circles during extreme situations like midnight sun or polar
-    // night.
-    let result = computePrayerTimesForDay(
+    const solarTime = validatedSolarTime(
       coordinates,
       date,
       calculationParameters,
     );
-
-    // If the initial calculation failed, attempt polar circle resolution.
-    // AqrabBalad uses the nearest latitude that works,
-    // AqrabYaum uses the nearest day that works,
-    // and Unresolved leaves the result invalid.
-    if (
-      !result.isValid &&
-      calculationParameters.polarCircleResolution !==
-        PolarCircleResolution.Unresolved
-    ) {
-      const resolved = resolvePolarCircle(
-        calculationParameters.polarCircleResolution,
-        coordinates,
-        date,
-        calculationParameters,
-      );
-      if (resolved) {
-        result = resolved;
-      }
-    }
-
-    // Prayer times can't be determined for this location and date. Either
-    // polarCircleResolution is Unresolved or it was unable to find valid times
-    // for the given parameters.
-    if (!result.isValid) {
+    if (!solarTime) {
       return;
     }
 
-    this.fajr = result.fajr;
-    this.sunrise = result.sunrise;
-    this.dhuhr = result.dhuhr;
-    this.asr = result.asr;
-    this.sunset = result.sunset;
-    this.maghrib = result.maghrib;
-    this.isha = result.isha;
+    const parameters = snapshotParameters(calculationParameters);
+    const day = resolvePrayerDay(solarTime, parameters);
+    if (!day) {
+      return;
+    }
+
+    // Save the requested solar day and a snapshot of the parameters so
+    // SunnahTimes can calculate tomorrow's Fajr even if the caller changes
+    // the inputs or today's times came from a polar substitute.
+    savedInputs.set(this, { solarTime, parameters });
+
+    this.fajr = day.fajr;
+    this.sunrise = day.sunrise;
+    this.dhuhr = day.dhuhr;
+    this.asr = day.asr;
+    this.sunset = day.sunset;
+    this.maghrib = day.maghrib;
+    this.isha = day.isha;
   }
 
   /**
@@ -176,4 +152,63 @@ export default class PrayerTimes {
       return Prayer.Fajr;
     }
   }
+}
+
+function validatedSolarTime(
+  coordinates: Coordinates,
+  date: Date,
+  parameters: CalculationParameters,
+): SolarTime | null {
+  const { latitude, longitude, utcOffset } = coordinates;
+  if (
+    !Number.isFinite(latitude) ||
+    Math.abs(latitude) > 90 ||
+    !Number.isFinite(longitude) ||
+    (utcOffset != null &&
+      (!Number.isFinite(utcOffset) || utcOffset < -12 || utcOffset > 14)) ||
+    !isValidDate(date)
+  ) {
+    return null;
+  }
+
+  const { sunrise, sunset } = parameters.horizonElevations();
+  return SolarTime.forDate(date, coordinates, sunrise, sunset);
+}
+
+function resolvePrayerDay(
+  solarTime: SolarTime,
+  parameters: CalculationParameters,
+) {
+  const day = calculatePrayerDay(solarTime, parameters);
+  if (
+    day ||
+    parameters.polarCircleResolution === PolarCircleResolution.Unresolved
+  ) {
+    return day;
+  }
+  return resolvePolarCircle(solarTime, parameters);
+}
+
+/** @internal Resolve tomorrow independently of today's polar substitute. */
+export function nextPrayerDay(times: PrayerTimes) {
+  if (!times.isValid) {
+    return null;
+  }
+
+  // Another build (e.g. CommonJS alongside ESM) has its own WeakMap.
+  const saved = savedInputs.get(times);
+  const solarTime =
+    saved?.solarTime ??
+    validatedSolarTime(
+      times.coordinates,
+      times.date,
+      times.calculationParameters,
+    );
+  if (!solarTime) {
+    return null;
+  }
+  const parameters =
+    saved?.parameters ?? snapshotParameters(times.calculationParameters);
+  const day = resolvePrayerDay(solarTime.nextDay(), parameters);
+  return day && { day, rounding: parameters.rounding };
 }

@@ -10,6 +10,7 @@ import CalculationParameters from '../src/CalculationParameters.js';
 import Coordinates from '../src/Coordinates.js';
 import Prayer from '../src/Prayer.js';
 import PrayerTimes from '../src/PrayerTimes.js';
+import qibla from '../src/Qibla.js';
 import SunnahTimes from '../src/SunnahTimes.js';
 import { Rounding } from '../src/Rounding.js';
 import { describe, it, expect, test, vi } from 'vitest';
@@ -1181,6 +1182,28 @@ describe('Input validation', () => {
       expectInvalid(new PrayerTimes(new Coordinates(lat, lng), date, params));
     });
 
+    it('wraps longitude before resolving midnight sun', () => {
+      const solstice = new Date(2020, 5, 21);
+      const actual = new PrayerTimes(
+        new Coordinates(70, 999),
+        solstice,
+        params,
+      );
+      const expected = new PrayerTimes(
+        new Coordinates(70, -81),
+        solstice,
+        params,
+      );
+      if (resolution === polarCircleResolver.PolarCircleResolution.Unresolved) {
+        expectInvalid(actual);
+        expectInvalid(expected);
+      } else {
+        expect(actual.isValid).toBe(true);
+        for (const name of prayerNames)
+          expect(actual[name]).toEqual(expected[name]);
+      }
+    });
+
     it('returns invalid times for an invalid date', () => {
       expectInvalid(
         new PrayerTimes(
@@ -1204,22 +1227,63 @@ describe('Input validation', () => {
     }
   });
 
-  it('accepts longitudes outside ±180 as the same meridian', () => {
+  it.each([
+    [181, -179],
+    [-181, 179],
+    [-190, 170],
+    [200, -160],
+    [360, 0],
+    [-720, 0],
+    [540, 180],
+    [-540, -180],
+    [1080.25, 0.25],
+  ])('wraps longitude %s to %s', (input, normalized) => {
     const params = CalculationMethod.MuslimWorldLeague();
-    const wrapped = new PrayerTimes(
-      new Coordinates(21.4225, 200),
-      date,
-      params,
-    );
-    const normal = new PrayerTimes(
-      new Coordinates(21.4225, -160),
-      date,
-      params,
-    );
-    expect(wrapped.isValid).toBe(true);
-    for (const prayerName of prayerNames) {
-      expect(wrapped[prayerName]).toEqual(normal[prayerName]);
+    const date = new Date(2027, 10, 12);
+    for (const offset of [undefined, 12]) {
+      const wrapped = new Coordinates(0, input, offset);
+      const canonical = new Coordinates(0, normalized, offset);
+      expect(wrapped.longitude).toBe(normalized);
+      expect(qibla(wrapped)).toBe(qibla(canonical));
+      const actual = new PrayerTimes(wrapped, date, params);
+      const expected = new PrayerTimes(canonical, date, params);
+      expect(actual.isValid).toBe(true);
+      for (const name of prayerNames)
+        expect(actual[name]).toEqual(expected[name]);
+      expect(new SunnahTimes(actual)).toEqual(new SunnahTimes(expected));
     }
+  });
+
+  it('normalizes reassigned and plain-object longitudes before calculating local noon and Qibla', () => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    const canonical = new Coordinates(0, 170);
+    const expected = new PrayerTimes(canonical, date, params);
+    const changed = new Coordinates(0, 0);
+    changed.longitude = -190;
+    for (const coords of [changed, { latitude: 0, longitude: 360_000_170 }]) {
+      const actual = new PrayerTimes(coords, date, params);
+      for (const name of prayerNames)
+        expect(actual[name]).toEqual(expected[name]);
+      expect(qibla(coords)).toBe(qibla(canonical));
+    }
+  });
+
+  it('uses opposite mean-time dates at ±180 unless the same offset is supplied', () => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    const times = (longitude: number, offset?: number) =>
+      new PrayerTimes(
+        new Coordinates(21.4225, longitude, offset),
+        date,
+        params,
+      );
+    expect(times(180).isValid).toBe(true);
+    expect(times(-180).isValid).toBe(true);
+    expect(times(-180).dhuhr.getTime()).toBeGreaterThan(
+      times(180).dhuhr.getTime() + 23 * 3600000,
+    );
+    const east = times(180, 12);
+    const west = times(-180, 12);
+    for (const key of prayerNames) expect(east[key]).toEqual(west[key]);
   });
 });
 
@@ -1227,6 +1291,114 @@ describe('utcOffset near the International Date Line', () => {
   const date = new Date(2027, 10, 12);
   const format = (time: Date, zone: string) =>
     moment(time).tz(zone).format('YYYY-MM-DD h:mm A');
+
+  test('Kiritimati keeps UTC+14 through the following night', () => {
+    const p = new PrayerTimes(
+      new Coordinates(1.8721, -157.4278, 14),
+      date,
+      CalculationMethod.MuslimWorldLeague(),
+    );
+    const zone = 'Pacific/Kiritimati';
+    expect(format(p.fajr, zone)).toBe('2027-11-12 5:01 AM');
+    expect(format(p.dhuhr, zone)).toBe('2027-11-12 12:15 PM');
+    expect(format(p.isha, zone)).toBe('2027-11-12 7:23 PM');
+    expect(format(new SunnahTimes(p).lastThirdOfTheNight, zone)).toBe(
+      '2027-11-13 1:26 AM',
+    );
+  });
+
+  test.each([
+    [12.75, new Date(2027, 5, 21), '2027-06-21 12:34 PM'],
+    [13.75, date, '2027-11-12 1:16 PM'],
+  ] as const)('Chatham Islands at UTC+%s', (offset, day, expected) => {
+    const p = new PrayerTimes(
+      new Coordinates(-43.95, -176.55, offset),
+      day,
+      CalculationMethod.MuslimWorldLeague(),
+    );
+    expect(format(p.dhuhr, 'Pacific/Chatham')).toBe(expected);
+  });
+
+  test.each([
+    [
+      'Pacific/Apia',
+      new Coordinates(-13.83, -171.76, -10),
+      new Date(2011, 11, 29),
+      '2011-12-31 2:27 AM',
+    ],
+    [
+      'Pacific/Kwajalein',
+      new Coordinates(9.09, 167.33, 11),
+      new Date(1969, 8, 30),
+      '1969-09-30 1:54 AM',
+    ],
+  ] as const)(
+    'follows the next transit across a date change in %s',
+    (zone, coordinates, day, expected) => {
+      const p = new PrayerTimes(
+        coordinates,
+        day,
+        CalculationMethod.MuslimWorldLeague(),
+      );
+      expect(format(new SunnahTimes(p).lastThirdOfTheNight, zone)).toBe(
+        expected,
+      );
+    },
+  );
+
+  test.each([
+    [
+      polarCircleResolver.PolarCircleResolution.AqrabBalad,
+      65.73,
+      0,
+      '2027-12-21 11:56 AM',
+      '2027-12-22 12:47 AM',
+    ],
+    [
+      polarCircleResolver.PolarCircleResolution.AqrabYaum,
+      71.23,
+      -37,
+      '2027-12-21 11:43 AM',
+      '2027-12-22 12:26 AM',
+    ],
+  ] as const)(
+    'Wrangel Island resolves today and tomorrow independently with %s',
+    (resolution, latitude, offset, noon, lastThird) => {
+      const params = CalculationMethod.MuslimWorldLeague();
+      params.polarCircleResolution = resolution;
+      const p = new PrayerTimes(
+        new Coordinates(71.23, -179.4, 12),
+        new Date(2027, 11, 21),
+        params,
+      );
+      params.polarCircleResolution =
+        polarCircleResolver.PolarCircleResolution.Unresolved;
+      const substitute = new PrayerTimes(
+        new Coordinates(latitude, -179.4, 12),
+        new Date(2027, 11, 21 + offset),
+        params,
+      );
+      expect(substitute.isValid).toBe(true);
+      for (const key of [
+        'fajr',
+        'sunrise',
+        'dhuhr',
+        'asr',
+        'sunset',
+        'maghrib',
+        'isha',
+      ] as const) {
+        expect(p[key]).toEqual(
+          dateByAddingSeconds(substitute[key], -offset * 86400),
+        );
+      }
+      expect(format(p.dhuhr, 'Etc/GMT-12')).toBe(noon);
+      // For AqrabYaum the next day uses a future substitute, unlike today.
+      expect(format(new SunnahTimes(p).lastThirdOfTheNight, 'Etc/GMT-12')).toBe(
+        lastThird,
+      );
+    },
+  );
 
   test('returns the requested local day east of 180° on UTC+13', () => {
     const p = new PrayerTimes(
@@ -1290,4 +1462,56 @@ describe('utcOffset near the International Date Line', () => {
       expect(p.isValid).toBe(false);
     },
   );
+
+  test('keeps the requested date when the offset is far from solar time', () => {
+    // Solar noon at 179°E is just before midnight UTC
+    const p = new PrayerTimes(
+      new Coordinates(0, 179, 0),
+      date,
+      CalculationMethod.MuslimWorldLeague(),
+    );
+    expect(format(p.dhuhr, 'UTC')).toBe('2027-11-12 11:49 PM');
+  });
+
+  test('uses the next transit for the next day when the offset is far from solar time', () => {
+    // Solar noon is about 12 hours from local noon, so the transit nearest
+    // local noon could be on either side of it. The next day should still be
+    // the next transit.
+    const coordinates = new Coordinates(0, 179, 0);
+    const params = CalculationMethod.MuslimWorldLeague();
+    const lastThird = (day: Date) =>
+      format(
+        new SunnahTimes(new PrayerTimes(coordinates, day, params))
+          .lastThirdOfTheNight,
+        'UTC',
+      );
+    expect(lastThird(new Date(2027, 11, 16))).toBe('2027-12-17 1:08 PM');
+    expect(lastThird(new Date(2027, 11, 17))).toBe('2027-12-18 1:09 PM');
+    expect(lastThird(new Date(2027, 8, 13))).toBe('2027-09-13 1:13 PM');
+  });
+
+  test('uses the transit nearest local noon when both are about half a day away', () => {
+    // Transits at September 13, 05:59:59 UTC and September 14, 05:59:38 UTC
+    // are both about 12 hours from local noon. The second is 23 seconds closer.
+    const params = CalculationMethod.UmmAlQura();
+    params.rounding = Rounding.None;
+    const p = new PrayerTimes(
+      new Coordinates(0, 89.025, -6),
+      new Date(2027, 8, 13),
+      params,
+    );
+    expect(p.dhuhr.toISOString()).toBe('2027-09-14T05:59:38.000Z');
+  });
+
+  test('treats -180 without an offset as west of the date line', () => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    const minus180 = new PrayerTimes(new Coordinates(0, -180), date, params);
+    const minus179 = new PrayerTimes(
+      new Coordinates(0, -179.999),
+      date,
+      params,
+    );
+    expect(minus180.dhuhr).toEqual(minus179.dhuhr);
+    expect(format(minus180.dhuhr, 'Etc/GMT+12')).toBe('2027-11-12 11:45 AM');
+  });
 });

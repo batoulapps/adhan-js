@@ -145,15 +145,15 @@ describe('CalculationParameters.horizonElevations', () => {
 describe('SolarTime with elevation', () => {
   it('computes sunrise and sunset at the standard altitude lowered by the elevation correction', () => {
     const elevation = 450;
-    const solar = new SolarTime(equinox, antalya, elevation, elevation);
+    const solar = SolarTime.forDate(equinox, antalya, elevation, elevation);
     const altitude = -50 / 60 - Astronomical.elevationCorrection(elevation);
     expect(solar.sunrise).toBeCloseTo(solar.hourAngle(altitude, false), 10);
     expect(solar.sunset).toBeCloseTo(solar.hourAngle(altitude, true), 10);
   });
 
   it('is unchanged when no elevation is given', () => {
-    const standard = new SolarTime(equinox, antalya);
-    const zero = new SolarTime(equinox, antalya, 0, 0);
+    const standard = SolarTime.forDate(equinox, antalya);
+    const zero = SolarTime.forDate(equinox, antalya, 0, 0);
     expect(zero.sunrise).toBe(standard.sunrise);
     expect(zero.sunset).toBe(standard.sunset);
     expect(standard.sunrise).toBeCloseTo(

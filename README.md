@@ -110,32 +110,56 @@ you want prayer times for.
 const coordinates = new Coordinates(35.78056, -78.6389);
 ```
 
-You can also pass in the location's UTC offset in hours. Without it,
-certain places near the international date line (South Pacific Islands)
-may get either the previous or next day's times instead.
+For locations near the International Date Line, pass the location's UTC
+offset in hours **at local noon on the requested date**. Adhan picks the
+solar transit closest to that noon. Without an offset it estimates local
+noon from longitude, which can select the previous or following day.
 
 ```js
 const coordinates = new Coordinates(-21.1368, -175.2011, 13); // Nuku'alofa
 ```
 
-The latitude must be within ±90°, both values must be finite numbers, and the
-offset, if given, must be between -12 and +14. If they aren't, or if the date is
-invalid, every prayer time field is set to an invalid `Date` (see
-[Polar circle locations](#polar-circle-locations) for how to check
-`prayerTimes.isValid`).
+If you know the time zone, use Temporal to obtain the date and offset
+together. In runtimes without native Temporal, import `{ Temporal }` from
+[`@js-temporal/polyfill`](https://github.com/js-temporal/temporal-polyfill).
+Adhan itself does not require Temporal.
+
+```js
+const timeZone = 'Pacific/Tongatapu';
+const noon = Temporal.Now.zonedDateTimeISO(timeZone).withPlainTime('12:00');
+const utcOffset = noon.offsetNanoseconds / 3_600_000_000_000;
+const coordinates = new Coordinates(-21.1368, -175.2011, utcOffset);
+const date = new Date(noon.year, noon.month - 1, noon.day);
+const prayerTimes = new PrayerTimes(coordinates, date, params);
+```
+
+For another date, obtain `noon` with
+`Temporal.ZonedDateTime.from({ timeZone, year, month, day, hour: 12 })`.
+A numeric offset can include fractional hours, such as `12.75` for UTC+12:45.
+It carries no time-zone history. Resolve skipped or repeated dates in the
+target time zone before constructing the inputs.
+
+To look up the time zone from the coordinates themselves, use a library such as
+[geo-tz](https://github.com/evansiroky/node-geo-tz).
+
+Any finite longitude is accepted and wrapped into the range −180° to +180°.
+For example, −190° becomes +170°. Without an explicit offset, +180° uses
+UTC+12 and −180° uses UTC−12.
+
+Latitude must be within ±90°, both coordinates must be finite numbers, and
+the offset, if given, must be between -12 and +14. If these requirements
+aren't met, or if the date is invalid, every prayer time field is set to an
+invalid `Date` (see [Polar circle locations](#polar-circle-locations) for how
+to check `prayerTimes.isValid`).
 
 #### Date
 
-The date parameter passed in should be an instance of the JavaScript `Date` object. The year, month, and day values need to be populated. All other values will be ignored. The year, month and day values should be for the date that you want prayer times for. These date values are expected to be for the Gregorian calendar.
+Adhan reads the local Gregorian year, month and day of a JavaScript `Date`
+and ignores the time of day. Use the calendar date at the prayer location.
+The device's current date can differ, as in the example above.
 
 ```js
-const date = new Date(); // current date
-```
-
-Or, for a specific date:
-
-```js
-const date = new Date(2026, 0, 1); // specific date
+const date = new Date(2026, 0, 1); // January 1, 2026
 ```
 
 #### Calculation parameters
@@ -156,7 +180,7 @@ Never assume the user's local device timezone matches the calculation coordinate
 We highly recommend utilizing the modern, native Temporal API (with a fallback polyfill if your target environment requires it):
 
 ```js
-Temporal.Instant.fromEpochMilliseconds(prayerTimes.fajr)
+Temporal.Instant.fromEpochMilliseconds(prayerTimes.fajr.getTime())
   .toZonedDateTimeISO('America/New_York')
   .toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
 ```
@@ -202,38 +226,28 @@ var nextPrayerTime = prayerTimes.timeForPrayer(next);
 
 ### Sunnah Times
 
-The Adhan library can also calulate Sunnah times. Given an instance of `PrayerTimes`, you can get a `SunnahTimes` object with the times for Qiyam.
-
-```js
-var sunnahTimes = new SunnahTimes(prayerTimes);
-
-var middleOfTheNight = Temporal.Instant.fromEpochMilliseconds(
-  sunnahTimes.middleOfTheNight,
-)
-  .toZonedDateTimeISO('America/New_York')
-  .toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
-
-var lastThirdOfTheNight = Temporal.Instant.fromEpochMilliseconds(
-  sunnahTimes.lastThirdOfTheNight,
-)
-  .toZonedDateTimeISO('America/New_York')
-  .toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
-```
-
-`SunnahTimes` internally computes a second `PrayerTimes` for the following
-day (using the same coordinates and calculation parameters) to determine the
-length of the night. That computation can fail independently of the
-`PrayerTimes` you passed in - near the polar circle, today's times may be
-valid while tomorrow's aren't (or vice versa) - so check `sunnahTimes.isValid`
-before using these times, even if `prayerTimes.isValid` was already `true`:
+Sunnah times divide the night from Maghrib to Fajr on the next solar day.
+Near the polar circles, tomorrow's times can be unavailable even when
+today's times are valid. Check `sunnahTimes.isValid` separately.
 
 ```js
 const sunnahTimes = new SunnahTimes(prayerTimes);
-
 if (sunnahTimes.isValid) {
-  // sunnahTimes.middleOfTheNight, .lastThirdOfTheNight are valid
+  const format = (date) =>
+    Temporal.Instant.fromEpochMilliseconds(date.getTime())
+      .toZonedDateTimeISO('America/New_York')
+      .toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+  console.log(format(sunnahTimes.middleOfTheNight));
+  console.log(format(sunnahTimes.lastThirdOfTheNight));
 }
 ```
+
+Use `PrayerTimes` and `SunnahTimes` from the same copy of Adhan to preserve
+the original calculation when reusing mutable inputs. If you mix separate
+copies, such as the ES module and CommonJS builds, `SunnahTimes` falls back
+to the public date, coordinates and parameters. Keep those inputs unchanged
+in that case.
 
 ### Qibla Direction
 

@@ -1,25 +1,10 @@
-import Astronomical, { expectedTransit } from '../src/Astronomical.js';
-import TimeComponents from '../src/TimeComponents.js';
+import Astronomical from '../src/Astronomical.js';
 import Coordinates from '../src/Coordinates.js';
 import SolarTime from '../src/SolarTime.js';
 import SolarCoordinates from '../src/SolarCoordinates.js';
 import { unwindAngle } from '../src/MathUtils.js';
-import { dayOfYear } from '../src/DateUtils.js';
+import { dayOfYear, roundedMinute } from '../src/DateUtils.js';
 import { expect, test } from 'vitest';
-
-function timeString(hours: number) {
-  const comps = new TimeComponents(hours);
-  if (isNaN(comps.hours) || isNaN(comps.minutes) || isNaN(comps.seconds)) {
-    return '';
-  }
-
-  // round to the nearest minute
-  let minutes = (comps.minutes + Math.round(comps.seconds / 60)).toString();
-  if (minutes.length === 1) {
-    minutes = '0' + minutes;
-  }
-  return comps.hours + ':' + minutes;
-}
 
 test('Calculate solar coordinate values', () => {
   // values from Astronomical Algorithms page 165
@@ -131,20 +116,16 @@ test('Calculate the Transit and Hour Angle', () => {
 test('calculate Solar Time values', () => {
   // Comparison values generated from http://aa.usno.navy.mil/rstt/onedaytable?form=1&ID=AA&year=2015&month=7&day=12&state=NC&place=raleigh
   const coordinates = new Coordinates(35 + 47 / 60, -78 - 39 / 60);
-  const solar = new SolarTime(new Date(2015, 6, 12), coordinates);
+  const solar = SolarTime.forDate(new Date(2015, 6, 12), coordinates);
 
-  const transit = solar.transit;
-  const sunrise = solar.sunrise;
-  const sunset = solar.sunset;
-  const twilightStart = solar.hourAngle(-6, false);
-  const twilightEnd = solar.hourAngle(-6, true);
-  const invalid = solar.hourAngle(-36, true);
-  expect(timeString(twilightStart)).toBe('9:38');
-  expect(timeString(sunrise)).toBe('10:08');
-  expect(timeString(transit)).toBe('17:20');
-  expect(timeString(sunset)).toBe('24:32');
-  expect(timeString(twilightEnd)).toBe('25:02');
-  expect(timeString(invalid)).toBe('');
+  const utc = (hours: number) =>
+    roundedMinute(solar.utcDate(hours)).toISOString();
+  expect(utc(solar.hourAngle(-6, false))).toBe('2015-07-12T09:38:00.000Z');
+  expect(utc(solar.sunrise)).toBe('2015-07-12T10:08:00.000Z');
+  expect(utc(solar.transit)).toBe('2015-07-12T17:20:00.000Z');
+  expect(utc(solar.sunset)).toBe('2015-07-13T00:32:00.000Z');
+  expect(utc(solar.hourAngle(-6, true))).toBe('2015-07-13T01:02:00.000Z');
+  expect(solar.hourAngle(-36, true)).toBeNaN();
 });
 
 test('hour angle converges near the lower culmination', () => {
@@ -171,7 +152,7 @@ test('hour angle converges near the lower culmination', () => {
     ],
   ];
   cases.forEach(([coordinates, date, angle, afterTransit, reference]) => {
-    const solar = new SolarTime(date, coordinates);
+    const solar = SolarTime.forDate(date, coordinates);
     const errorSeconds =
       (solar.hourAngle(angle, afterTransit) - reference) * 3600;
     expect(Math.abs(errorSeconds)).toBeLessThan(10);
@@ -182,7 +163,7 @@ test('verify Right Ascension Edge Case', () => {
   const coordinates = new Coordinates(35 + 47 / 60, -78 - 39 / 60);
   const solar = [];
   for (let i = 0; i <= 365; i++) {
-    solar.push(new SolarTime(new Date(2016, 0, i), coordinates));
+    solar.push(SolarTime.forDate(new Date(2016, 0, i), coordinates));
   }
 
   for (let i = 1; i < solar.length; i++) {
@@ -197,14 +178,15 @@ test('verify Right Ascension Edge Case', () => {
 test('verify the correct calendar date is being used for calculations', () => {
   // generated from http://aa.usno.navy.mil/data/docs/RS_OneYear.php for KUKUIHAELE, HAWAII
   const coordinates = new Coordinates(20 + 7 / 60, -155 - 34 / 60);
-  const day1solar = new SolarTime(new Date(2015, 3, 2), coordinates);
-  const day2solar = new SolarTime(new Date(2015, 3, 3), coordinates);
+  const day1solar = SolarTime.forDate(new Date(2015, 3, 2), coordinates);
+  const day2solar = SolarTime.forDate(new Date(2015, 3, 3), coordinates);
 
-  const day1 = day1solar.sunrise;
-  const day2 = day2solar.sunrise;
-
-  expect(timeString(day1)).toBe('16:15');
-  expect(timeString(day2)).toBe('16:14');
+  expect(
+    roundedMinute(day1solar.utcDate(day1solar.sunrise)).toISOString(),
+  ).toBe('2015-04-02T16:15:00.000Z');
+  expect(
+    roundedMinute(day2solar.utcDate(day2solar.sunrise)).toISOString(),
+  ).toBe('2015-04-03T16:14:00.000Z');
 });
 
 test('interpolate a value given previous and next values along with an interpolation factor', () => {
@@ -256,10 +238,10 @@ test('calculate the Julian day for a given Gregorian date', () => {
 });
 
 test('get the day of the year for a date', () => {
-  expect(dayOfYear(new Date(2015, 0, 1))).toBe(1);
-  expect(dayOfYear(new Date(2015, 11, 31))).toBe(365);
-  expect(dayOfYear(new Date(2016, 11, 31))).toBe(366);
-  expect(dayOfYear(new Date(2015, 1, 1))).toBe(32);
+  expect(dayOfYear(2015, 0, 1)).toBe(1);
+  expect(dayOfYear(2015, 11, 31)).toBe(365);
+  expect(dayOfYear(2016, 11, 31)).toBe(366);
+  expect(dayOfYear(2015, 1, 1)).toBe(32);
 });
 
 test('verify approximateTransit near the International Date Line', () => {
@@ -289,7 +271,7 @@ test('verify Right Ascension Edge Case near the International Date Line', () => 
   for (let i = 0; i <= 365; i++) {
     const date = new Date(2025, 10, 1); // Nov 1, 2025
     date.setDate(date.getDate() + i);
-    solar.push(new SolarTime(date, coordinates));
+    solar.push(SolarTime.forDate(date, coordinates));
   }
 
   for (let i = 1; i < solar.length; i++) {
@@ -301,71 +283,149 @@ test('verify Right Ascension Edge Case near the International Date Line', () => 
   }
 });
 
-test('expected transit from the longitude alone', () => {
-  // Returned as a fraction of the UTC day; compare in hours.
-  expect(expectedTransit(0) * 24).toBeCloseTo(12);
-  expect(expectedTransit(-75) * 24).toBeCloseTo(17);
-  expect(expectedTransit(180) * 24).toBeCloseTo(0);
-  expect(expectedTransit(-180) * 24).toBeCloseTo(0);
-  expect(expectedTransit(-175.2) * 24).toBeCloseTo(23.68);
-  expect(expectedTransit(-175.2, null as unknown as number) * 24).toBeCloseTo(
-    23.68,
+// Skyfield 1.55, almanac.find_transits, JPL DE440s, WGS84 at the
+// equator and sea level. UTC instants, before prayer adjustments. Allow
+// two seconds for the solar model and predicted Earth rotation (UT1).
+function expectTransit(solar: SolarTime, reference: string) {
+  const instant = solar.utcDate(0).getTime() + solar.transit * 3600000;
+  expect(Math.abs(instant - Date.parse(reference))).toBeLessThan(2000);
+  return instant;
+}
+
+test('chooses the closer of two transits nearly 12 hours from noon', () => {
+  const solar = SolarTime.forDate(
+    new Date(2027, 8, 13),
+    new Coordinates(0, 89.025, -6),
   );
+  const earlier = expectTransit(
+    solar.addingDays(-1),
+    '2027-09-13T05:59:59.457Z',
+  );
+  const later = expectTransit(solar, '2027-09-14T05:59:38.068Z');
+  const noon = Date.UTC(2027, 8, 13, 18);
+  expect(later - noon).toBeLessThan(noon - earlier);
 });
 
-test('expected transit moves onto the local date with a UTC offset', () => {
-  // Tonga (UTC+13, 175.2°W): noon is the previous UTC day.
-  expect(expectedTransit(-175.2, 13) * 24).toBeCloseTo(-0.32);
-  // Shemya (UTC-10, 174.15°E): noon is the next UTC day.
-  expect(expectedTransit(174.15, -10) * 24).toBeCloseTo(24.39);
+test('steps through both transits on the same UTC date', () => {
+  const solar = SolarTime.forDate(
+    new Date(2027, 8, 13),
+    new Coordinates(0, 179, 0),
+  );
+  const earlier = expectTransit(solar, '2027-09-13T00:00:10.790Z');
+  const later = expectTransit(solar.nextDay(), '2027-09-13T23:59:49.421Z');
+  // Within the model's uncertainty, test the choice using the model's
+  // own full-precision instants. Whole seconds would give a tie.
+  const noon = Date.UTC(2027, 8, 13, 12);
+  expect(noon - earlier).toBeLessThan(later - noon);
 });
 
-test('expected transit is unchanged when the UTC offset agrees with the longitude', () => {
-  expect(expectedTransit(-170.7, -11) * 24).toBeCloseTo(23.38); // Pago Pago
-  expect(expectedTransit(178.5, 12) * 24).toBeCloseTo(0.1); // Suva
-  expect(expectedTransit(-75, -5) * 24).toBeCloseTo(17); // New York
-  expect(expectedTransit(0, 0) * 24).toBeCloseTo(12);
+test('steps over a UTC date without a transit', () => {
+  const coordinates = new Coordinates(0, 179, 0);
+  const solar = SolarTime.forDate(new Date(2027, 11, 17), coordinates);
+  expectTransit(solar.addingDays(-1), '2027-12-16T23:59:42.831Z');
+  expectTransit(solar, '2027-12-18T00:00:12.066Z');
+  expectTransit(
+    SolarTime.forDate(new Date(2027, 11, 18), coordinates),
+    '2027-12-18T00:00:12.066Z',
+  );
+  expectTransit(solar.nextDay(), '2027-12-19T00:00:41.496Z');
+});
+
+test('UTC date conversion preserves years below 100 and day overflow', () => {
+  const date = new Date(2000, 11, 31);
+  date.setFullYear(99);
+  const solar = SolarTime.forDate(date, new Coordinates(0, 0, 0));
+  expect(solar.utcDate(0).toISOString()).toBe('0099-12-31T00:00:00.000Z');
+  expect(solar.utcDate(24).toISOString()).toBe('0100-01-01T00:00:00.000Z');
+  date.setFullYear(0, 2, 1);
+  const march = SolarTime.forDate(date, new Coordinates(0, 0, 0));
+  expect(march.utcDate(-1).toISOString()).toBe('0000-02-29T23:00:00.000Z');
+});
+
+test.each([
+  [15.199, '15:11:56'],
+  [1.0084, '01:00:30'],
+  [1.0083, '01:00:29'],
+  [2.1, '02:06:00'],
+  [3.5, '03:30:00'],
+] as const)(
+  'converts %s hours from UTC midnight to whole seconds',
+  (hours, time) => {
+    const solar = SolarTime.forDate(
+      new Date(2027, 0, 1),
+      new Coordinates(0, 0, 0),
+    );
+    expect(solar.utcDate(hours).toISOString()).toBe(`2027-01-01T${time}.000Z`);
+  },
+);
+
+test('UTC conversion keeps exact seconds and floors fractional seconds across midnight', () => {
+  const solar = SolarTime.forDate(
+    new Date(1970, 0, 1),
+    new Coordinates(0, 0, 0),
+  );
+  for (const seconds of [-61, -0.1, 0, 1.9, 43201, 86399.999, 86400, 90001]) {
+    expect(solar.utcDate(seconds / 3600).getTime()).toBe(
+      Math.floor(seconds) * 1000,
+    );
+  }
+  expect(solar.utcDate(NaN).getTime()).toBeNaN();
+});
+
+test('approximate transit nearest the expected transit', () => {
+  // With these values the transit falls at 0.98 of the UTC day
+  expect(Astronomical.approximateTransit(0, 0, 352.8, 0.6)).toBeCloseTo(
+    0.98,
+    4,
+  );
+  // Near the start of the day, the previous day's transit is nearer
+  expect(Astronomical.approximateTransit(0, 0, 352.8, 0.01)).toBeCloseTo(
+    -0.02,
+    4,
+  );
+  // Near the end of the day, the next day's transit is nearer
+  expect(Astronomical.approximateTransit(0, 0, 7.2, 0.99)).toBeCloseTo(1.02, 4);
 });
 
 test('calculate the days since the winter or summer solstice', () => {
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 0, 1)), 2016, 1),
-  ).toBe(11);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2015, 11, 31)), 2015, 1),
-  ).toBe(10);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 11, 31)), 2016, 1),
-  ).toBe(10);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 11, 21)), 2016, 1),
-  ).toBe(0);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 11, 22)), 2016, 1),
-  ).toBe(1);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 2, 1)), 2016, 1),
-  ).toBe(71);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2015, 2, 1)), 2015, 1),
-  ).toBe(70);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 11, 20)), 2016, 1),
-  ).toBe(365);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2015, 11, 20)), 2015, 1),
-  ).toBe(364);
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 0, 1), 2016, 1)).toBe(
+    11,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2015, 11, 31), 2015, 1)).toBe(
+    10,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 11, 31), 2016, 1)).toBe(
+    10,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 11, 21), 2016, 1)).toBe(
+    0,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 11, 22), 2016, 1)).toBe(
+    1,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 2, 1), 2016, 1)).toBe(
+    71,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2015, 2, 1), 2015, 1)).toBe(
+    70,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 11, 20), 2016, 1)).toBe(
+    365,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2015, 11, 20), 2015, 1)).toBe(
+    364,
+  );
 
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2015, 5, 21)), 2015, -1),
-  ).toBe(0);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 5, 21)), 2016, -1),
-  ).toBe(0);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2015, 5, 20)), 2015, -1),
-  ).toBe(364);
-  expect(
-    Astronomical.daysSinceSolstice(dayOfYear(new Date(2016, 5, 20)), 2016, -1),
-  ).toBe(365);
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2015, 5, 21), 2015, -1)).toBe(
+    0,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 5, 21), 2016, -1)).toBe(
+    0,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2015, 5, 20), 2015, -1)).toBe(
+    364,
+  );
+  expect(Astronomical.daysSinceSolstice(dayOfYear(2016, 5, 20), 2016, -1)).toBe(
+    365,
+  );
 });

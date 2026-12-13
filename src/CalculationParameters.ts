@@ -119,3 +119,28 @@ export default class CalculationParameters {
     };
   }
 }
+
+/** @internal Preserve prayer settings. SolarTime already retains the horizon elevations. */
+export function snapshotParameters(params: CalculationParameters) {
+  const copy = new CalculationParameters(
+    params.method,
+    params.fajrAngle,
+    params.ishaAngle,
+    params.ishaInterval,
+    params.maghribAngle,
+  );
+  copy.madhab = params.madhab;
+  copy.highLatitudeRule = params.highLatitudeRule;
+  copy.polarCircleResolution = params.polarCircleResolution;
+  copy.rounding = params.rounding;
+  copy.shafaq = params.shafaq;
+  copy.adjustments = { ...params.adjustments };
+  copy.methodAdjustments = { ...params.methodAdjustments };
+
+  // Evaluate overrides on the original instance, which may use private fields.
+  if (params.method !== 'MoonsightingCommittee') {
+    const { fajr, isha } = params.nightPortions();
+    copy.nightPortions = () => ({ fajr, isha });
+  }
+  return copy;
+}
