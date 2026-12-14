@@ -34,14 +34,14 @@ describe('computePrayerTimesForDay', () => {
     );
   });
 
-  it('checks the method adjustments before the final ordering guard', () => {
+  it('applies rounding and method adjustments before the ordering guard', () => {
     // Tromso, 2026-12-10. Unadjusted, this module's own solar calculations put
-    // dhuhr at 10:50:21Z and asr at 10:55:29Z: 5.13 minutes apart, so the guard
-    // passes. Moonsighting Committee then applies its documented +5 minute dhuhr
-    // adjustment (see CalculationMethod.MoonsightingCommittee), which leaves the
-    // two prayers 8 seconds apart. The adjusted times are what callers receive, so
-    // the guard has to reject them rather than return dhuhr and asr in the same
-    // displayed minute.
+    // dhuhr at 10:50:21Z and asr at 10:55:29Z: 5.13 minutes apart, so the schedule
+    // passes on the raw times. Moonsighting Committee then applies its documented
+    // +5 minute dhuhr adjustment (see CalculationMethod.MoonsightingCommittee),
+    // which leaves the two prayers 8 seconds apart. The adjusted times are what a
+    // caller receives, so the guard has to reject them: a schedule where there is
+    // no time to say the adhan and pray between dhuhr and asr is not a schedule.
     const coordinates = new Coordinates(66.5, 15.6);
     const date = new Date(Date.UTC(2026, 11, 10, 12, 0, 0));
 
@@ -67,6 +67,44 @@ describe('computePrayerTimesForDay', () => {
       CalculationMethod.MoonsightingCommittee(),
     );
     expect(adjusted.isValid).toBe(false);
+  });
+
+  it('returns the adjusted times it validated, at least the minimum gap apart', () => {
+    // Raleigh, 2026-01-01, Moonsighting Committee: the +5 dhuhr and +3 maghrib
+    // adjustments are large enough to be visible, and the day is ordinary enough
+    // that the adjusted schedule must still be valid. What comes back is the
+    // adjusted schedule the guard approved, not the raw one.
+    const moonsighting = CalculationMethod.MoonsightingCommittee();
+    const adjusted = computePrayerTimesForDay(raleigh, new Date(2026, 0, 1), moonsighting);
+    expect(adjusted.isValid).toBe(true);
+    if (!adjusted.isValid) {
+      return;
+    }
+
+    const bare = CalculationMethod.MoonsightingCommittee();
+    bare.methodAdjustments = { ...bare.methodAdjustments, dhuhr: 0, maghrib: 0 };
+    const raw = computePrayerTimesForDay(raleigh, new Date(2026, 0, 1), bare);
+    expect(raw.isValid).toBe(true);
+    if (!raw.isValid) {
+      return;
+    }
+
+    expect(adjusted.dhuhr.getTime() - raw.dhuhr.getTime()).toBe(5 * 60 * 1000);
+    expect(adjusted.maghrib.getTime() - raw.maghrib.getTime()).toBe(3 * 60 * 1000);
+
+    const sequence = [
+      adjusted.fajr,
+      adjusted.sunrise,
+      adjusted.dhuhr,
+      adjusted.asr,
+      adjusted.maghrib,
+      adjusted.isha,
+    ];
+    for (let i = 1; i < sequence.length; i += 1) {
+      expect(sequence[i].getTime() - sequence[i - 1].getTime()).toBeGreaterThanOrEqual(
+        5 * 60 * 1000,
+      );
+    }
   });
 
   it('returns exactly { isValid: false } with no other fields when times cannot be computed', () => {
