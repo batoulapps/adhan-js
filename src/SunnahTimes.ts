@@ -1,46 +1,39 @@
 import {
-  dateByAddingDays,
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
 } from './DateUtils.js';
-import PrayerTimes from './PrayerTimes.js';
+import type PrayerTimes from './PrayerTimes.js';
+import { nextPrayerDay } from './PrayerTimes.js';
 
 /**
  * Computes Qiyam times from an existing `PrayerTimes` instance.
  *
- * This internally computes a second `PrayerTimes` for the following day
- * (using the same coordinates and calculation parameters) to determine the
- * length of the night. That second computation can fail independently of
- * the `PrayerTimes` passed in - e.g. near the polar circle, today's times
- * may resolve fine while tomorrow's don't (or vice versa) - so check
- * `isValid` before using these times, even if `prayerTimes.isValid` was
- * already `true`.
+ * The following solar day's prayer times are resolved independently.
+ * Check `isValid` even if today's prayer times were valid.
  */
 export default class SunnahTimes {
   middleOfTheNight: Date;
   lastThirdOfTheNight: Date;
 
   constructor(prayerTimes: PrayerTimes) {
-    const date = prayerTimes.date;
-    const nextDay = dateByAddingDays(date, 1);
-    const nextDayPrayerTimes = new PrayerTimes(
-      prayerTimes.coordinates,
-      nextDay,
-      prayerTimes.calculationParameters,
-    );
-
+    const next = nextPrayerDay(prayerTimes);
+    if (!next) {
+      this.middleOfTheNight = new Date(NaN);
+      this.lastThirdOfTheNight = new Date(NaN);
+      return;
+    }
+    const { day: tomorrow, rounding } = next;
     const nightDuration =
-      (nextDayPrayerTimes.fajr.getTime() - prayerTimes.maghrib.getTime()) /
-      1000.0;
+      (tomorrow.fajr.getTime() - prayerTimes.maghrib.getTime()) / 1000;
 
     this.middleOfTheNight = roundedMinute(
       dateByAddingSeconds(prayerTimes.maghrib, nightDuration / 2),
-      prayerTimes.calculationParameters.rounding,
+      rounding,
     );
     this.lastThirdOfTheNight = roundedMinute(
       dateByAddingSeconds(prayerTimes.maghrib, nightDuration * (2 / 3)),
-      prayerTimes.calculationParameters.rounding,
+      rounding,
     );
   }
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <title>Adhan JS Example</title>
     <script src="lib/bundles/adhan.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@js-temporal/polyfill@0.4.4/dist/index.umd.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@js-temporal/polyfill@0.5.1/dist/index.umd.js"></script>
 
     <style>
       body {
@@ -72,16 +72,25 @@
     </div>
 
     <script>
-      const coordinates = new adhan.Coordinates(35.7897507, -78.6912485);
-      const params = adhan.CalculationMethod.NorthAmerica();
+      // Use the polyfill loaded above in browsers without native Temporal.
+      const Temporal = globalThis.Temporal ?? globalThis.temporal.Temporal;
       const timeZone = 'America/New_York';
+      // Use the offset at noon, including on days when the clocks change.
+      const noon =
+        Temporal.Now.zonedDateTimeISO(timeZone).withPlainTime('12:00');
+      const utcOffset = noon.offsetNanoseconds / 3_600_000_000_000;
 
-      const instant = Temporal.Now.instant();
-      const zonedDateTime = instant.toZonedDateTimeISO(timeZone);
+      const coordinates = new adhan.Coordinates(
+        35.7897507,
+        -78.6912485,
+        utcOffset,
+      );
+      const params = adhan.CalculationMethod.NorthAmerica();
 
+      // Use today's date in New York, which may not be the device's date
       const prayerTimes = new adhan.PrayerTimes(
         coordinates,
-        new Date(instant.epochMilliseconds),
+        new Date(noon.year, noon.month - 1, noon.day),
         params,
       );
 
@@ -97,7 +106,7 @@
       };
 
       // Meta display (Date & Qibla)
-      const dateString = zonedDateTime.toLocaleString('en-US', {
+      const dateString = noon.toLocaleString('en-US', {
         dateStyle: 'full',
       });
       document.getElementById('meta-display').innerHTML =
@@ -123,12 +132,13 @@
         );
         document.getElementById('isha').textContent = format(prayerTimes.isha);
 
-        document.getElementById('midnight').textContent = format(
-          sunnahTimes.middleOfTheNight,
-        );
-        document.getElementById('last-third').textContent = format(
-          sunnahTimes.lastThirdOfTheNight,
-        );
+        // Tomorrow's Fajr can be unavailable even when today is valid.
+        document.getElementById('midnight').textContent = sunnahTimes.isValid
+          ? format(sunnahTimes.middleOfTheNight)
+          : '--:--';
+        document.getElementById('last-third').textContent = sunnahTimes.isValid
+          ? format(sunnahTimes.lastThirdOfTheNight)
+          : '--:--';
 
         // Current & Next Prayer Logic
         const current = prayerTimes.currentPrayer();

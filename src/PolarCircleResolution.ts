@@ -1,11 +1,10 @@
-import Coordinates from './Coordinates.js';
 import type CalculationParameters from './CalculationParameters.js';
 import {
-  computePrayerTimesForDay,
-  shiftPrayerTimesByDays,
-} from './PrayerTimesCalculation.js';
-import type { PrayerTimesResult } from './PrayerTimesCalculation.js';
-import { ValueOf } from './TypeUtils.js';
+  calculatePrayerDay,
+  shiftPrayerDay,
+  type PrayerDay,
+} from './PrayerDay.js';
+import type SolarTime from './SolarTime.js';
 
 export const PolarCircleResolution = {
   AqrabBalad: 'AqrabBalad',
@@ -13,102 +12,44 @@ export const PolarCircleResolution = {
   Unresolved: 'Unresolved',
 } as const;
 
-const LATITUDE_VARIATION_STEP = 0.5; // Degrees to add/remove at each resolution step
+const LATITUDE_VARIATION_STEP = 0.5;
+const MAX_DAYS_SEARCHED = Math.ceil(365 / 2);
 
-const aqrabYaumResolver = (
-  coordinates: Coordinates,
-  date: Date,
-  calculationParameters: CalculationParameters,
-  daysAdded = 1,
-  direction = 1,
-): PrayerTimesResult | null => {
-  if (daysAdded > Math.ceil(365 / 2)) {
-    return null;
-  }
-
-  const testDate = new Date(date.getTime());
-  testDate.setDate(testDate.getDate() + direction * daysAdded);
-
-  const result = computePrayerTimesForDay(
-    coordinates,
-    testDate,
-    calculationParameters,
-  );
-  if (!result.isValid) {
-    return aqrabYaumResolver(
-      coordinates,
-      date,
-      calculationParameters,
-      daysAdded + (direction > 0 ? 0 : 1),
-      -direction,
-    );
-  }
-
-  // testDate is direction*daysAdded days from date; shift back by that
-  // amount to relabel the candidate day's times onto the requested date.
-  return shiftPrayerTimesByDays(result, -(direction * daysAdded));
-};
-
-const aqrabBaladResolver = (
-  coordinates: Coordinates,
-  date: Date,
-  latitude: number,
-  calculationParameters: CalculationParameters,
-): PrayerTimesResult | null => {
-  const candidateCoordinates = new Coordinates(
-    latitude,
-    coordinates.longitude,
-    coordinates.utcOffset,
-  );
-  const result = computePrayerTimesForDay(
-    candidateCoordinates,
-    date,
-    calculationParameters,
-  );
-
-  if (!result.isValid) {
-    // The equator is the terminal search value: moving past it would flip
-    // into the other hemisphere, which has the wrong season's solar
-    // geometry for the requested date.
-    if (latitude === 0) {
+/** @internal Search for a substitute only after the requested day failed. */
+export function resolvePolarCircle(
+  solarTime: SolarTime,
+  parameters: CalculationParameters,
+): PrayerDay | null {
+  const resolver = parameters.polarCircleResolution;
+  if (resolver === PolarCircleResolution.AqrabYaum) {
+    // Prefer the future day when two valid days are equally close.
+    for (let days = 1; days <= MAX_DAYS_SEARCHED; days++) {
+      for (const offset of [days, -days]) {
+        const day = calculatePrayerDay(
+          solarTime.addingDays(offset),
+          parameters,
+        );
+        if (day) {
+          return shiftPrayerDay(day, -offset);
+        }
+      }
+    }
+  } else if (resolver === PolarCircleResolution.AqrabBalad) {
+    // Clamp every step, including the first, to the original hemisphere.
+    const { latitude } = solarTime.observer;
+    const distance = Math.abs(latitude);
+    if (!Number.isFinite(distance) || distance > 90) {
       return null;
     }
-
-    const nextLatitude =
-      Math.sign(latitude) *
-      Math.max(0, Math.abs(latitude) - LATITUDE_VARIATION_STEP);
-    return aqrabBaladResolver(
-      coordinates,
-      date,
-      nextLatitude,
-      calculationParameters,
-    );
-  }
-
-  return result;
-};
-
-export const resolvePolarCircle = (
-  resolver: ValueOf<typeof PolarCircleResolution>,
-  coordinates: Coordinates,
-  date: Date,
-  calculationParameters: CalculationParameters,
-): PrayerTimesResult | null => {
-  switch (resolver) {
-    case PolarCircleResolution.AqrabYaum: {
-      return aqrabYaumResolver(coordinates, date, calculationParameters);
-    }
-    case PolarCircleResolution.AqrabBalad: {
-      const { latitude } = coordinates;
-      return aqrabBaladResolver(
-        coordinates,
-        date,
-        latitude - Math.sign(latitude) * LATITUDE_VARIATION_STEP,
-        calculationParameters,
-      );
-    }
-    default: {
-      return null;
+    const steps = Math.ceil(distance / LATITUDE_VARIATION_STEP);
+    for (let step = 1; step <= steps; step++) {
+      const remaining = Math.max(0, distance - step * LATITUDE_VARIATION_STEP);
+      const candidate = solarTime.atLatitude(Math.sign(latitude) * remaining);
+      const day = calculatePrayerDay(candidate, parameters);
+      if (day) {
+        return day;
+      }
     }
   }
-};
+  return null;
+}

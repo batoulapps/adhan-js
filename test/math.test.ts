@@ -5,12 +5,7 @@ import {
   unwindAngle,
   quadrantShiftAngle,
 } from '../src/MathUtils.js';
-import {
-  roundedMinute,
-  dateByAddingDays,
-  isLeapYear,
-} from '../src/DateUtils.js';
-import TimeComponents from '../src/TimeComponents.js';
+import { roundedMinute, isLeapYear } from '../src/DateUtils.js';
 import { Rounding } from '../src/Rounding.js';
 import { expect, test } from 'vitest';
 
@@ -55,30 +50,6 @@ test('find the same angle constrained within the first and fourth quadrants', ()
   expect(quadrantShiftAngle(-359.0)).toBe(1);
   expect(quadrantShiftAngle(1261.0)).toBe(-179);
   expect(quadrantShiftAngle(-360.1)).toBeCloseTo(-0.1, 9);
-});
-
-test('break down an hour value into separate hour, minute, and second values', () => {
-  const comps1 = new TimeComponents(15.199);
-  expect(comps1.hours).toBe(15);
-  expect(comps1.minutes).toBe(11);
-  expect(comps1.seconds).toBe(56);
-
-  const comps2 = new TimeComponents(1.0084);
-  expect(comps2.hours).toBe(1);
-  expect(comps2.minutes).toBe(0);
-  expect(comps2.seconds).toBe(30);
-
-  const comps3 = new TimeComponents(1.0083);
-  expect(comps3.hours).toBe(1);
-  expect(comps3.minutes).toBe(0);
-
-  const comps4 = new TimeComponents(2.1);
-  expect(comps4.hours).toBe(2);
-  expect(comps4.minutes).toBe(6);
-
-  const comps5 = new TimeComponents(3.5);
-  expect(comps5.hours).toBe(3);
-  expect(comps5.minutes).toBe(30);
 });
 
 test('rounding a date to the closest minute', () => {
@@ -171,14 +142,6 @@ test('rounding an invalid date keeps it invalid', () => {
   for (const rounding of Object.values(Rounding)) {
     expect(roundedMinute(new Date(NaN), rounding).getTime()).toBeNaN();
   }
-});
-
-test('adding days to date', () => {
-  const date1 = new Date(2015, 10, 1, 0, 0, 0);
-  expect(date1.getDate()).toBe(1);
-
-  const date2 = dateByAddingDays(date1, 1);
-  expect(date2.getDate()).toBe(2);
 });
 
 test('determine if a year is a leap year', () => {

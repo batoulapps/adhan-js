@@ -1,3 +1,9 @@
+## Unreleased
+
+- Normalize finite longitudes in `Coordinates` while preserving the sign at ±180°. For example, −190° becomes +170°.
+- Select the solar transit nearest local noon and follow consecutive transits for night lengths, Sunnah times and polar resolution. Without a UTC offset, −180° now uses UTC−12.
+- Require the following sunrise for a valid night calculation, even when seasonal twilight adjustments are available.
+
 ## [4.4.6](https://github.com/batoulapps/adhan-js/compare/v4.4.5...v4.4.6) (2026-08-31)
 
 ### Bug Fixes

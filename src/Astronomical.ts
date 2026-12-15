@@ -10,18 +10,6 @@ import {
 import { Shafaq } from './Shafaq.js';
 import { ValueOf } from './TypeUtils.js';
 
-/* Rough transit time as a fraction of the UTC day. Without a UTC offset this
-   is based on the longitude alone. The longitude can't tell which side of the
-   date line a location keeps its calendar on, so with an offset the estimate
-   is moved onto the location's local date (e.g. a day earlier in Tonga). */
-export function expectedTransit(longitude: number, utcOffset?: number) {
-  const fromLongitude = normalizeToScale((12.0 - longitude / 15.0) / 24.0, 1);
-  if (utcOffset === undefined || utcOffset === null) {
-    return fromLongitude;
-  }
-  return fromLongitude - Math.floor(fromLongitude + utcOffset / 24);
-}
-
 const Astronomical = {
   /* The geometric mean longitude of the sun in degrees. */
   meanSolarLongitude(julianCentury: number) {
@@ -203,11 +191,15 @@ const Astronomical = {
     return 0.035333 * Math.sqrt(elevation);
   },
 
+  /* The approximate transit nearest the expected transit, both as a fraction
+     of the UTC day. The expected transit defaults to local mean noon. The
+     result can fall outside 0 to 1 when the nearest transit is on the
+     previous or next UTC day. */
   approximateTransit(
     longitude: number,
     siderealTime: number,
     rightAscension: number,
-    utcOffset?: number,
+    expectedTransit?: number,
   ) {
     const L = longitude;
     const Theta0 = siderealTime;
@@ -215,18 +207,8 @@ const Astronomical = {
     /* Equation from page Astronomical Algorithms 102 */
     const Lw = L * -1;
     const m0 = normalizeToScale((a2 + Lw - Theta0) / 360, 1);
-    // For locations near the International Date Line, normalizeWithBound can produce
-    // an m0 for the wrong calendar date.  We detect this by comparing m0 to a
-    // generalized transit time based on the longitude. If they differ by more than
-    // half a day, m0 is off by one cycle and we adjust in the correct direction.
-    const expected = expectedTransit(L, utcOffset);
-    if (m0 - expected > 0.5) {
-      return m0 - 1.0;
-    } else if (expected - m0 > 0.5) {
-      return m0 + 1.0;
-    } else {
-      return m0;
-    }
+    const expected = expectedTransit ?? (12.0 - L / 15.0) / 24.0;
+    return m0 + Math.round(expected - m0);
   },
 
   /* The time at which the sun is at its highest point in the sky (in universal time) */
