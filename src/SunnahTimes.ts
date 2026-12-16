@@ -4,7 +4,6 @@ import {
   roundedMinute,
 } from './DateUtils.js';
 import type PrayerTimes from './PrayerTimes.js';
-import { nextPrayerDay } from './PrayerTimes.js';
 
 /**
  * Computes Qiyam times from an existing `PrayerTimes` instance.
@@ -17,13 +16,13 @@ export default class SunnahTimes {
   lastThirdOfTheNight: Date;
 
   constructor(prayerTimes: PrayerTimes) {
-    const next = nextPrayerDay(prayerTimes);
-    if (!next) {
+    const tomorrow = prayerTimes.nextPrayerDay();
+    if (!tomorrow) {
       this.middleOfTheNight = new Date(NaN);
       this.lastThirdOfTheNight = new Date(NaN);
       return;
     }
-    const { day: tomorrow, rounding } = next;
+    const { rounding } = prayerTimes.calculationParameters;
     const nightDuration =
       (tomorrow.fajr.getTime() - prayerTimes.maghrib.getTime()) / 1000;
 

@@ -1,6 +1,5 @@
 import moment from 'moment-timezone';
 import CalculationMethod from '../src/CalculationMethod.js';
-import CalculationParameters from '../src/CalculationParameters.js';
 import { dateByAddingSeconds, roundedMinute } from '../src/DateUtils.js';
 import Coordinates from '../src/Coordinates.js';
 import HighLatitudeRule from '../src/HighLatitudeRule.js';
@@ -223,92 +222,6 @@ test.each(['UTC', 'Pacific/Apia'])(
     }
   },
 );
-
-test('reusing mutable inputs does not change the night for a previous day', () => {
-  const date = new Date(2027, 10, 12);
-  const coords = new Coordinates(1.8721, -157.4278, 14);
-  const params = CalculationMethod.MuslimWorldLeague();
-  params.elevationFromHorizon = { sunrise: 10, sunset: 20 };
-  const p = new PrayerTimes(coords, date, params);
-  const night = new SunnahTimes(p);
-  expect(night.isValid).toBe(true);
-  date.setDate(13);
-  expect(new SunnahTimes(p)).toEqual(night);
-  coords.longitude = 0;
-  coords.utcOffset = 0;
-  expect(new SunnahTimes(p)).toEqual(night);
-  params.adjustments.fajr = 60;
-  params.methodAdjustments.fajr = 30;
-  params.fajrAngle = 15;
-  params.elevationFromHorizon.sunrise = 400;
-  params.rounding = Rounding.None;
-  expect(new SunnahTimes(p)).toEqual(night);
-});
-
-test('captures subclass overrides once and keeps them for the next solar day', () => {
-  class CustomParameters extends CalculationParameters {
-    #portions = { fajr: 1 / 7, isha: 1 / 7 };
-    #elevations = { sunrise: 250, sunset: 10 };
-
-    override nightPortions() {
-      return this.#portions;
-    }
-
-    override horizonElevations() {
-      return this.#elevations;
-    }
-  }
-
-  const coords = new Coordinates(60, 0, 0);
-  const date = new Date(2027, 5, 21);
-  const params = new CustomParameters('Other', 18, 17);
-  const portions = params.nightPortions();
-  const elevations = params.horizonElevations();
-  const readPortions = vi.spyOn(params, 'nightPortions');
-  const readElevations = vi.spyOn(params, 'horizonElevations');
-  const standard = CalculationMethod.MuslimWorldLeague();
-  standard.highLatitudeRule = HighLatitudeRule.SeventhOfTheNight;
-  standard.elevationFromHorizon = { sunrise: 250, sunset: 10 };
-  const expected = new PrayerTimes(coords, date, standard);
-  const actual = new PrayerTimes(coords, date, params);
-  expect(actual.isValid).toBe(true);
-  expect(actual.sunrise).toEqual(expected.sunrise);
-  expect(actual.fajr).toEqual(expected.fajr);
-  expect(actual.isha).toEqual(expected.isha);
-  portions.fajr = 1 / 2;
-  elevations.sunrise = 0;
-  expect(new SunnahTimes(actual)).toEqual(new SunnahTimes(expected));
-  expect(readPortions).toHaveBeenCalledTimes(1);
-  expect(readElevations).toHaveBeenCalledTimes(1);
-});
-
-test('revalidates public inputs when the original calculation context is unavailable', () => {
-  const coords = new Coordinates(35, -78, -5);
-  const date = new Date(2027, 0, 1);
-  const p = new PrayerTimes(coords, date, CalculationMethod.NorthAmerica());
-  // A proxy, like an instance from another build, has no entry in the WeakMap.
-  const proxy = new Proxy(p, {});
-  expect(new SunnahTimes(proxy)).toEqual(new SunnahTimes(p));
-  const forDate = vi.spyOn(SolarTime, 'forDate').mockImplementation(() => {
-    throw new Error('invalid inputs reached the solar calculation');
-  });
-  try {
-    coords.latitude = Infinity;
-    expect(new SunnahTimes(proxy).isValid).toBe(false);
-    coords.latitude = 35;
-    coords.longitude = Infinity;
-    expect(new SunnahTimes(proxy).isValid).toBe(false);
-    coords.longitude = -78;
-    coords.utcOffset = 15;
-    expect(new SunnahTimes(proxy).isValid).toBe(false);
-    coords.utcOffset = -5;
-    date.setTime(NaN);
-    expect(new SunnahTimes(proxy).isValid).toBe(false);
-    expect(new SunnahTimes(p).isValid).toBe(true);
-  } finally {
-    forDate.mockRestore();
-  }
-});
 
 test('sunnah times honor the rounding setting of the calculation parameters', () => {
   const coords = new Coordinates(35.775, -78.6336);

@@ -17,6 +17,9 @@ import { describe, it, expect, test, vi } from 'vitest';
 
 test('Verifying the night portion defined by the high latitude rule', () => {
   const p1 = new CalculationParameters('Other', 18, 18);
+  expect(p1.nightPortions()).toEqual({ fajr: 0.5, isha: 0.5 });
+  const north = new Coordinates(60, 0);
+  expect(p1.nightPortions(north)).toEqual({ fajr: 1 / 7, isha: 1 / 7 });
   p1.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
   expect(p1.nightPortions().fajr).toBe(0.5);
   expect(p1.nightPortions().isha).toBe(0.5);
@@ -32,11 +35,8 @@ test('Verifying the night portion defined by the high latitude rule', () => {
   expect(p3.nightPortions().isha).toBe(15 / 60);
 
   const p4 = new CalculationParameters('Other', 10, 15);
-  p4.highLatitudeRule = (
-    HighLatitudeRule as unknown as {
-      fake: ValueOf<typeof HighLatitudeRule>;
-    }
-  ).fake;
+  // @ts-expect-error Exercise invalid input from JavaScript.
+  p4.highLatitudeRule = 'invalid';
 
   expect(() => p4.nightPortions().fajr).toThrow(Error);
   expect(() => p4.nightPortions().isha).toThrow(/Invalid high latitude rule/);
@@ -411,12 +411,76 @@ test('getting the madhab shadow length', () => {
   expect(invalidMadhab).toThrow('Invalid Madhab');
 });
 
+test('uses the recommended rule at 60°N unless explicitly overridden', () => {
+  const date = new Date(2027, 5, 21);
+  const coords = new Coordinates(60, 0, 0);
+  const params = CalculationMethod.MuslimWorldLeague();
+  const times = new PrayerTimes(coords, date, params);
+  expect(times.fajr.toISOString()).toBe('2027-06-21T01:52:00.000Z');
+  expect(times.sunrise.toISOString()).toBe('2027-06-21T02:36:00.000Z');
+  expect(times.maghrib.toISOString()).toBe('2027-06-21T21:28:00.000Z');
+  expect(times.isha.toISOString()).toBe('2027-06-21T22:12:00.000Z');
+  expect(new SunnahTimes(times).lastThirdOfTheNight.toISOString()).toBe(
+    '2027-06-22T00:24:00.000Z',
+  );
+
+  params.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
+  const legacy = new PrayerTimes(coords, date, params);
+  expect(legacy.fajr.toISOString()).toBe('2027-06-21T00:02:00.000Z');
+  expect(legacy.isha.toISOString()).toBe('2027-06-22T00:02:00.000Z');
+});
+
+test.each([
+  [48, 5, '00:42', '22:55', '02:52', '21:11'],
+  [-48, 11, '00:38', '22:51', '02:48', '21:08'],
+] as const)(
+  'selects the rule at and just beyond %s° when reusing parameters',
+  (latitude, month, middleFajr, middleIsha, seventhFajr, seventhIsha) => {
+    const date = new Date(2027, month, 21);
+    const params = CalculationMethod.MuslimWorldLeague();
+    const boundary = new Coordinates(latitude, 0, 0);
+    const beyond = new Coordinates(Math.sign(latitude) * 48.001, 0, 0);
+    const twilight = (coords: Coordinates) => {
+      const times = new PrayerTimes(coords, date, params);
+      return [times.fajr, times.isha].map((time) =>
+        time.toISOString().slice(11, 16),
+      );
+    };
+    expect(twilight(boundary)).toEqual([middleFajr, middleIsha]);
+    expect(twilight(beyond)).toEqual([seventhFajr, seventhIsha]);
+    expect(params.highLatitudeRule).toBeUndefined();
+
+    params.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
+    expect(twilight(beyond)).toEqual([middleFajr, middleIsha]);
+    params.highLatitudeRule = HighLatitudeRule.SeventhOfTheNight;
+    expect(twilight(boundary)).toEqual([seventhFajr, seventhIsha]);
+  },
+);
+
+test('AqrabBalad uses the substitute latitude for the default rule', () => {
+  const params = CalculationMethod.MuslimWorldLeague();
+  // A synthetic horizon dip makes 48° the first usable latitude.
+  params.elevationFromHorizon = 245000;
+  const date = new Date(2027, 5, 21);
+  const coords = new Coordinates(70, 0, 0);
+  const times = new PrayerTimes(coords, date, params);
+  expect(times.sunrise.toISOString()).toBe('2027-06-21T00:28:00.000Z');
+  expect(times.fajr.toISOString()).toBe('2027-06-21T00:02:00.000Z');
+  expect(times.isha.toISOString()).toBe('2027-06-22T00:02:00.000Z');
+
+  params.highLatitudeRule = HighLatitudeRule.SeventhOfTheNight;
+  const explicit = new PrayerTimes(coords, date, params);
+  expect(explicit.fajr.toISOString()).toBe('2027-06-21T00:20:00.000Z');
+  expect(explicit.isha.toISOString()).toBe('2027-06-21T23:43:00.000Z');
+});
+
 test('adjusting prayer time with high latitude rule', () => {
   const date = new Date(2020, 5, 15);
   const params = CalculationMethod.MuslimWorldLeague();
   const tzid = 'Europe/London';
   const coords = new Coordinates(55.983226, -3.216649);
 
+  params.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
   const p1 = new PrayerTimes(coords, date, params);
   expect(moment(p1.fajr).tz(tzid).format('h:mm A')).toBe('1:14 AM');
   expect(moment(p1.sunrise).tz(tzid).format('h:mm A')).toBe('4:26 AM');
@@ -1352,14 +1416,14 @@ describe('utcOffset near the International Date Line', () => {
       65.73,
       0,
       '2027-12-21 11:56 AM',
-      '2027-12-22 12:47 AM',
+      '2027-12-22 1:25 AM',
     ],
     [
       polarCircleResolver.PolarCircleResolution.AqrabYaum,
       71.23,
       -37,
       '2027-12-21 11:43 AM',
-      '2027-12-22 12:26 AM',
+      '2027-12-22 1:31 AM',
     ],
   ] as const)(
     'Wrangel Island resolves today and tomorrow independently with %s',
@@ -1371,12 +1435,13 @@ describe('utcOffset near the International Date Line', () => {
         new Date(2027, 11, 21),
         params,
       );
-      params.polarCircleResolution =
+      const substituteParams = CalculationMethod.MuslimWorldLeague();
+      substituteParams.polarCircleResolution =
         polarCircleResolver.PolarCircleResolution.Unresolved;
       const substitute = new PrayerTimes(
         new Coordinates(latitude, -179.4, 12),
         new Date(2027, 11, 21 + offset),
-        params,
+        substituteParams,
       );
       expect(substitute.isValid).toBe(true);
       for (const key of [
