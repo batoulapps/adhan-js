@@ -243,12 +243,6 @@ if (sunnahTimes.isValid) {
 }
 ```
 
-Use `PrayerTimes` and `SunnahTimes` from the same copy of Adhan to preserve
-the original calculation when reusing mutable inputs. If you mix separate
-copies, such as the ES module and CommonJS builds, `SunnahTimes` falls back
-to the public date, coordinates and parameters. Keep those inputs unchanged
-in that case.
-
 ### Qibla Direction
 
 Get the direction, in degrees from North, of the Qibla from a given set of coordinates.

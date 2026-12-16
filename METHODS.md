@@ -19,7 +19,7 @@ params.adjustments.fajr = 2;
 | ishaAngle             | Angle of the sun used to calculate Isha.                                                                                                                            |
 | ishaInterval          | Minutes after Maghrib (if set, the time for Isha will be Maghrib plus ishaInterval).                                                                                |
 | madhab                | Value from the Madhab object, used to calculate Asr. `Shafi` is the default value.                                                                                  |
-| highLatitudeRule      | Value from the HighLatitudeRule object, used to set a minimum time for Fajr and a max time for Isha.                                                                |
+| highLatitudeRule      | Optional limit on how early Fajr and how late Isha can be. Defaults to the [recommended rule](#highlatituderule) for the location.                                  |
 | adjustments           | Object with custom prayer time adjustments (in minutes) for each prayer time.                                                                                       |
 | rounding              | The behavior for rounding prayer times. Either to nearest minute, to the higher minute, or none. `Nearest` is the default value.                                    |
 | polarCircleResolution | Value from the PolarCircleResolution object, strategy used to resolve undefined prayer times for areas located in polar circles. `AqrabBalad` is the default value. |
@@ -53,13 +53,15 @@ params.adjustments.fajr = 2;
 
 #### HighLatitudeRule
 
-| Value                                    | Description                                                                                                                                                                                                                                                                         |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| adhan.HighLatitudeRule.MiddleOfTheNight  | Fajr will never be earlier than the middle of the night and Isha will never be later than the middle of the night.                                                                                                                                                                  |
-| adhan.HighLatitudeRule.SeventhOfTheNight | Fajr will never be earlier than the beginning of the last seventh of the night and Isha will never be later than the end of the first seventh of the night. This is recommended to use for locations above 48° latitude to prevent prayer times that would be difficult to perform. |
-| adhan.HighLatitudeRule.TwilightAngle     | The night is divided into portions of roughly 1/3. The exact value is derived by dividing the fajr/isha angles by 60. This can be used to prevent difficult fajr and isha times at certain locations.                                                                               |
+Defaults to value returned from `adhan.HighLatitudeRule.recommended(coordinates)`, which is `MiddleOfTheNight` from 48°S to 48°N and `SeventhOfTheNight` beyond that.
 
-You can get the recommended High Latitude Rule for a location by calling the `adhan.HighLatitudeRule.recommended()` function and passing in the coordinates for the location.
+This rule will not be applied to Fajr or Isha when MoonsightingCommittee is the method and this rule will not be applied to isha when `ishaInterval` is set.
+
+| Value                                    | Description                                                                                                                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| adhan.HighLatitudeRule.MiddleOfTheNight  | Fajr will never be earlier than the middle of the night and Isha will never be later than the middle of the night.                                                                                    |
+| adhan.HighLatitudeRule.SeventhOfTheNight | Fajr will never be earlier than the beginning of the last seventh of the night and Isha will never be later than the end of the first seventh of the night.                                           |
+| adhan.HighLatitudeRule.TwilightAngle     | The night is divided into portions of roughly 1/3. The exact value is derived by dividing the fajr/isha angles by 60. This can be used to prevent difficult fajr and isha times at certain locations. |
 
 #### PolarCircleResolution
 

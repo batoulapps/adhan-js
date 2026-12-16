@@ -1,4 +1,5 @@
 import type CalculationMethod from './CalculationMethod.js';
+import type Coordinates from './Coordinates.js';
 import { Madhab } from './Madhab.js';
 import HighLatitudeRule from './HighLatitudeRule.js';
 import { PolarCircleResolution } from './PolarCircleResolution.js';
@@ -12,11 +13,11 @@ export default class CalculationParameters {
   // Madhab to determine how Asr is calculated.
   madhab: ValueOf<typeof Madhab> = Madhab.Shafi;
 
-  // Rule to determine the earliest time for Fajr and latest time for Isha
-  // needed for high latitude locations where Fajr and Isha may not truly exist
-  // or may present a hardship unless bound to a reasonable time.
-  highLatitudeRule: ValueOf<typeof HighLatitudeRule> =
-    HighLatitudeRule.MiddleOfTheNight;
+  /** Rule to determine the earliest time for Fajr and latest time for Isha
+   * to prevent extreme times in high latitude locations. This is also used
+   * for high latitude locations where Fajr and Isha may not truly exist.
+   * Defaults to HighLatitudeRule.recommended(coordinates). */
+  highLatitudeRule?: ValueOf<Omit<typeof HighLatitudeRule, 'recommended'>>;
 
   // Manual adjustments (in minutes) to be added to each prayer time.
   adjustments = {
@@ -78,8 +79,18 @@ export default class CalculationParameters {
     }
   }
 
-  nightPortions() {
-    switch (this.highLatitudeRule) {
+  /** Without coordinates or an explicit rule, retain the half-night fallback. */
+  nightPortions(coordinates?: Coordinates) {
+    let rule = this.highLatitudeRule;
+    if (rule == null) {
+      if (coordinates) {
+        rule = HighLatitudeRule.recommended(coordinates);
+      } else {
+        rule = HighLatitudeRule.MiddleOfTheNight;
+      }
+    }
+
+    switch (rule) {
       case HighLatitudeRule.MiddleOfTheNight:
         return { fajr: 1 / 2, isha: 1 / 2 };
       case HighLatitudeRule.SeventhOfTheNight:
@@ -118,29 +129,4 @@ export default class CalculationParameters {
       sunset: Math.max(0, elevations.sunset),
     };
   }
-}
-
-/** @internal Preserve prayer settings. SolarTime already retains the horizon elevations. */
-export function snapshotParameters(params: CalculationParameters) {
-  const copy = new CalculationParameters(
-    params.method,
-    params.fajrAngle,
-    params.ishaAngle,
-    params.ishaInterval,
-    params.maghribAngle,
-  );
-  copy.madhab = params.madhab;
-  copy.highLatitudeRule = params.highLatitudeRule;
-  copy.polarCircleResolution = params.polarCircleResolution;
-  copy.rounding = params.rounding;
-  copy.shafaq = params.shafaq;
-  copy.adjustments = { ...params.adjustments };
-  copy.methodAdjustments = { ...params.methodAdjustments };
-
-  // Evaluate overrides on the original instance, which may use private fields.
-  if (params.method !== 'MoonsightingCommittee') {
-    const { fajr, isha } = params.nightPortions();
-    copy.nightPortions = () => ({ fajr, isha });
-  }
-  return copy;
 }

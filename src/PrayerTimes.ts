@@ -1,7 +1,5 @@
 import Prayer from './Prayer.js';
-import CalculationParameters, {
-  snapshotParameters,
-} from './CalculationParameters.js';
+import type CalculationParameters from './CalculationParameters.js';
 import Coordinates from './Coordinates.js';
 import { isValidDate } from './DateUtils.js';
 import {
@@ -11,12 +9,6 @@ import {
 import { calculatePrayerDay } from './PrayerDay.js';
 import SolarTime from './SolarTime.js';
 import { ValueOf } from './TypeUtils.js';
-
-// A WeakMap keeps the saved inputs out of public fields and JSON.
-const savedInputs = new WeakMap<
-  PrayerTimes,
-  { solarTime: SolarTime; parameters: CalculationParameters }
->();
 
 /**
  * Computes prayer times for a given location, date, and set of calculation
@@ -36,6 +28,9 @@ const savedInputs = new WeakMap<
  * or an invalid `date`.
  */
 export default class PrayerTimes {
+  // Keep the requested solar day even when today's times use a polar substitute.
+  readonly #solarTime: SolarTime | null;
+
   // Every field starts as an invalid Date and is only set once all prayer
   // times have been computed, so callers can't accidentally use a subset of
   // the times.
@@ -52,25 +47,19 @@ export default class PrayerTimes {
     public date: Date,
     public calculationParameters: CalculationParameters,
   ) {
-    const solarTime = validatedSolarTime(
+    this.#solarTime = validatedSolarTime(
       coordinates,
       date,
       calculationParameters,
     );
-    if (!solarTime) {
+    if (!this.#solarTime) {
       return;
     }
 
-    const parameters = snapshotParameters(calculationParameters);
-    const day = resolvePrayerDay(solarTime, parameters);
+    const day = resolvePrayerDay(this.#solarTime, calculationParameters);
     if (!day) {
       return;
     }
-
-    // Save the requested solar day and a snapshot of the parameters so
-    // SunnahTimes can calculate tomorrow's Fajr even if the caller changes
-    // the inputs or today's times came from a polar substitute.
-    savedInputs.set(this, { solarTime, parameters });
 
     this.fajr = day.fajr;
     this.sunrise = day.sunrise;
@@ -96,6 +85,17 @@ export default class PrayerTimes {
       isValidDate(this.sunset) &&
       isValidDate(this.maghrib) &&
       isValidDate(this.isha)
+    );
+  }
+
+  /** @internal Resolve tomorrow independently of today's polar substitute. */
+  nextPrayerDay() {
+    if (!this.isValid || !this.#solarTime) {
+      return null;
+    }
+    return resolvePrayerDay(
+      this.#solarTime.nextDay(),
+      this.calculationParameters,
     );
   }
 
@@ -187,28 +187,4 @@ function resolvePrayerDay(
     return day;
   }
   return resolvePolarCircle(solarTime, parameters);
-}
-
-/** @internal Resolve tomorrow independently of today's polar substitute. */
-export function nextPrayerDay(times: PrayerTimes) {
-  if (!times.isValid) {
-    return null;
-  }
-
-  // Another build (e.g. CommonJS alongside ESM) has its own WeakMap.
-  const saved = savedInputs.get(times);
-  const solarTime =
-    saved?.solarTime ??
-    validatedSolarTime(
-      times.coordinates,
-      times.date,
-      times.calculationParameters,
-    );
-  if (!solarTime) {
-    return null;
-  }
-  const parameters =
-    saved?.parameters ?? snapshotParameters(times.calculationParameters);
-  const day = resolvePrayerDay(solarTime.nextDay(), parameters);
-  return day && { day, rounding: parameters.rounding };
 }

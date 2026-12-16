@@ -58,7 +58,7 @@ export function calculatePrayerDay(
   let safeFajr: Date;
   let safeIsha: Date;
   if (!seasonal) {
-    const nightPortions = parameters.nightPortions();
+    const nightPortions = parameters.nightPortions(coordinates);
     safeFajr = dateByAddingSeconds(sunriseTime, -nightPortions.fajr * night);
     safeIsha = dateByAddingSeconds(sunsetTime, nightPortions.isha * night);
   } else {
