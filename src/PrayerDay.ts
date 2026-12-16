@@ -111,18 +111,6 @@ export function calculatePrayerDay(
     }
   }
 
-  // Consecutive prayers must be at least five minutes apart before adjustments.
-  const isValid =
-    timesInOrder(fajrTime, sunriseTime) &&
-    timesInOrder(sunriseTime, dhuhrTime) &&
-    timesInOrder(dhuhrTime, asrTime) &&
-    timesInOrder(asrTime, maghribTime) &&
-    timesInOrder(maghribTime, ishaTime);
-
-  if (!isValid) {
-    return null;
-  }
-
   const adjusted = (
     time: Date,
     name: keyof CalculationParameters['adjustments'],
@@ -135,7 +123,7 @@ export function calculatePrayerDay(
       parameters.rounding,
     );
   };
-  return {
+  const day: PrayerDay = {
     fajr: adjusted(fajrTime, 'fajr'),
     sunrise: adjusted(sunriseTime, 'sunrise'),
     dhuhr: adjusted(dhuhrTime, 'dhuhr'),
@@ -144,6 +132,16 @@ export function calculatePrayerDay(
     maghrib: adjusted(maghribTime, 'maghrib'),
     isha: adjusted(ishaTime, 'isha'),
   };
+
+  // The gap is checked on the times a caller receives, after adjustments.
+  const isValid =
+    timesInOrder(day.fajr, day.sunrise) &&
+    timesInOrder(day.sunrise, day.dhuhr) &&
+    timesInOrder(day.dhuhr, day.asr) &&
+    timesInOrder(day.asr, day.maghrib) &&
+    timesInOrder(day.maghrib, day.isha);
+
+  return isValid ? day : null;
 }
 
 /** Relabel a substitute day by whole UTC days, independent of the device time zone. */

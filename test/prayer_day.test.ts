@@ -3,6 +3,7 @@ import CalculationMethod from '../src/CalculationMethod.js';
 import SolarTime from '../src/SolarTime.js';
 import PrayerTimes from '../src/PrayerTimes.js';
 import { PolarCircleResolution } from '../src/PolarCircleResolution.js';
+import Prayer from '../src/Prayer.js';
 import {
   calculatePrayerDay,
   shiftPrayerDay,
@@ -41,6 +42,19 @@ describe('calculatePrayerDay', () => {
     expect(new PrayerTimes(coordinates, date, seasonal).isValid).toBe(false);
     seasonal.polarCircleResolution = PolarCircleResolution.AqrabBalad;
     expect(new PrayerTimes(coordinates, date, seasonal).isValid).toBe(true);
+  });
+
+  it('checks the five-minute gap on the adjusted times it returns', () => {
+    // Moonsighting Committee shifts dhuhr by +5 and maghrib by +3. At Tromso in
+    // December the raw dhuhr-to-asr gap is under five minutes, so the shift alone
+    // decides whether the returned times keep the gap.
+    const tromso = new Coordinates(69.6492, 18.9553);
+    const seasonal = CalculationMethod.MoonsightingCommittee();
+    const times = new PrayerTimes(tromso, new Date(Date.UTC(2026, 11, 10)), seasonal);
+    const dhuhr = times.timeForPrayer(Prayer.Dhuhr) as Date;
+    const asr = times.timeForPrayer(Prayer.Asr) as Date;
+
+    expect(asr.getTime() - dhuhr.getTime()).toBeGreaterThanOrEqual(5 * 60 * 1000);
   });
 
   it('returns null during midnight sun even when a polar resolver is configured', () => {
