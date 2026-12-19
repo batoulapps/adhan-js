@@ -35,7 +35,6 @@ const CalculationMethod = {
       ...params.methodAdjustments,
       sunrise: -3,
       dhuhr: 3,
-      asr: 3,
       maghrib: 3,
     };
     return params;
