@@ -1,13 +1,13 @@
 import moment from 'moment-timezone';
-import CalculationMethod from '../src/CalculationMethod.js';
-import { dateByAddingSeconds, roundedMinute } from '../src/DateUtils.js';
-import Coordinates from '../src/Coordinates.js';
-import HighLatitudeRule from '../src/HighLatitudeRule.js';
-import { PolarCircleResolution } from '../src/PolarCircleResolution.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import { dateByAddingSeconds, roundedMinute } from '../src/utils/DateUtils.js';
+import Coordinates from '../src/models/Coordinates.js';
+import HighLatitudeRule from '../src/models/HighLatitudeRule.js';
+import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
 import PrayerTimes from '../src/PrayerTimes.js';
-import { Rounding } from '../src/Rounding.js';
+import { Rounding } from '../src/models/Rounding.js';
 import SunnahTimes from '../src/SunnahTimes.js';
-import SolarTime from '../src/SolarTime.js';
+import SolarTime from '../src/astronomy/SolarTime.js';
 import { expect, test, vi } from 'vitest';
 
 test('getting sunnah times for the New York timezone', () => {

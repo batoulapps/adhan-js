@@ -4,9 +4,9 @@ import {
   normalizeToScale,
   unwindAngle,
   quadrantShiftAngle,
-} from '../src/MathUtils.js';
-import { roundedMinute, isLeapYear } from '../src/DateUtils.js';
-import { Rounding } from '../src/Rounding.js';
+} from '../src/utils/MathUtils.js';
+import { roundedMinute, isLeapYear } from '../src/utils/DateUtils.js';
+import { Rounding } from '../src/models/Rounding.js';
 import { expect, test } from 'vitest';
 
 test('converting between degrees and radians', () => {

@@ -1,18 +1,18 @@
 import moment from 'moment-timezone';
-import { dateByAddingSeconds, isValidDate } from '../src/DateUtils.js';
-import { Madhab, shadowLength } from '../src/Madhab.js';
-import * as polarCircleResolver from '../src/PolarCircleResolution.js';
-import { Shafaq } from '../src/Shafaq.js';
-import { ValueOf } from '../src/TypeUtils.js';
-import HighLatitudeRule from '../src/HighLatitudeRule.js';
-import CalculationMethod from '../src/CalculationMethod.js';
-import CalculationParameters from '../src/CalculationParameters.js';
-import Coordinates from '../src/Coordinates.js';
-import Prayer from '../src/Prayer.js';
+import { dateByAddingSeconds, isValidDate } from '../src/utils/DateUtils.js';
+import { Madhab, shadowLength } from '../src/models/Madhab.js';
+import * as polarCircleResolver from '../src/models/PolarCircleResolution.js';
+import { Shafaq } from '../src/models/Shafaq.js';
+import { ValueOf } from '../src/utils/TypeUtils.js';
+import HighLatitudeRule from '../src/models/HighLatitudeRule.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import CalculationParameters from '../src/models/CalculationParameters.js';
+import Coordinates from '../src/models/Coordinates.js';
+import Prayer from '../src/models/Prayer.js';
 import PrayerTimes from '../src/PrayerTimes.js';
 import qibla from '../src/Qibla.js';
 import SunnahTimes from '../src/SunnahTimes.js';
-import { Rounding } from '../src/Rounding.js';
+import { Rounding } from '../src/models/Rounding.js';
 import { describe, it, expect, test, vi } from 'vitest';
 
 test('Verifying the night portion defined by the high latitude rule', () => {

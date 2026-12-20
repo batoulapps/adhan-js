@@ -1,8 +1,8 @@
-import Coordinates from '../src/Coordinates.js';
-import CalculationMethod from '../src/CalculationMethod.js';
-import SolarTime from '../src/SolarTime.js';
+import Coordinates from '../src/models/Coordinates.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import SolarTime from '../src/astronomy/SolarTime.js';
 import PrayerTimes from '../src/PrayerTimes.js';
-import { PolarCircleResolution } from '../src/PolarCircleResolution.js';
+import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
 import {
   addCustomOffsets,
   calculatePrayerDay,

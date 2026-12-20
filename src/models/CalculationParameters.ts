@@ -5,7 +5,7 @@ import HighLatitudeRule from './HighLatitudeRule.js';
 import { PolarCircleResolution } from './PolarCircleResolution.js';
 import { Rounding } from './Rounding.js';
 import { Shafaq } from './Shafaq.js';
-import { ValueOf } from './TypeUtils.js';
+import { ValueOf } from '../utils/TypeUtils.js';
 
 export type ElevationFromHorizon = number | { sunrise: number; sunset: number };
 

@@ -1,9 +1,9 @@
-import Coordinates, { normalizeLongitude } from './Coordinates.js';
+import Coordinates, { normalizeLongitude } from './models/Coordinates.js';
 import {
   degreesToRadians,
   radiansToDegrees,
   unwindAngle,
-} from './MathUtils.js';
+} from './utils/MathUtils.js';
 
 export default function qibla(coordinates: Coordinates) {
   const makkah = new Coordinates(21.4225241, 39.8261818);

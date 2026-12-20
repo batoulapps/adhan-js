@@ -1,14 +1,14 @@
-import Prayer from './Prayer.js';
-import type CalculationParameters from './CalculationParameters.js';
-import Coordinates from './Coordinates.js';
-import { isValidDate } from './DateUtils.js';
+import Prayer from './models/Prayer.js';
+import type CalculationParameters from './models/CalculationParameters.js';
+import Coordinates from './models/Coordinates.js';
+import { isValidDate } from './utils/DateUtils.js';
 import {
   PolarCircleResolution,
   resolvePolarCircle,
-} from './PolarCircleResolution.js';
+} from './models/PolarCircleResolution.js';
 import { addCustomOffsets, calculatePrayerDay } from './PrayerDay.js';
-import SolarTime from './SolarTime.js';
-import { ValueOf } from './TypeUtils.js';
+import SolarTime from './astronomy/SolarTime.js';
+import { ValueOf } from './utils/TypeUtils.js';
 
 /**
  * Computes prayer times for a given location, date, and set of calculation

@@ -1,13 +1,13 @@
-import type SolarTime from './SolarTime.js';
-import Astronomical from './Astronomical.js';
-import type CalculationParameters from './CalculationParameters.js';
+import type SolarTime from './astronomy/SolarTime.js';
+import Astronomical from './astronomy/Astronomical.js';
+import type CalculationParameters from './models/CalculationParameters.js';
 import {
   dateByAddingMinutes,
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
-} from './DateUtils.js';
-import { shadowLength } from './Madhab.js';
+} from './utils/DateUtils.js';
+import { shadowLength } from './models/Madhab.js';
 
 // Moonsighting Committee applies a special 1/7 night-fraction rule at high
 // latitudes (>= 55°), where angle-based Fajr/Isha may not exist.

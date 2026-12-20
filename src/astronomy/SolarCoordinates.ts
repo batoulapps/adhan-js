@@ -3,7 +3,7 @@ import {
   degreesToRadians,
   radiansToDegrees,
   unwindAngle,
-} from './MathUtils.js';
+} from '../utils/MathUtils.js';
 
 export default class SolarCoordinates {
   declination: number;

@@ -1,7 +1,7 @@
 import Astronomical from './Astronomical.js';
-import Coordinates from './Coordinates.js';
-import { dayOfYear } from './DateUtils.js';
-import { degreesToRadians, radiansToDegrees } from './MathUtils.js';
+import Coordinates from '../models/Coordinates.js';
+import { dayOfYear } from '../utils/DateUtils.js';
+import { degreesToRadians, radiansToDegrees } from '../utils/MathUtils.js';
 import SolarCoordinates from './SolarCoordinates.js';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
