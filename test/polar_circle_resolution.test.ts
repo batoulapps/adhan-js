@@ -1,3 +1,5 @@
+import Prayer from '../src/models/Prayer.js';
+import PrayerTimes from '../src/PrayerTimes.js';
 import Coordinates from '../src/models/Coordinates.js';
 import CalculationMethod from '../src/models/CalculationMethod.js';
 import SolarTime from '../src/astronomy/SolarTime.js';
@@ -112,5 +114,26 @@ describe('resolvePolarCircle: Unresolved', () => {
     expect(resolvePolarCircle(solar, params)).toBeNull();
     expect(byDate).not.toHaveBeenCalled();
     expect(byLatitude).not.toHaveBeenCalled();
+  });
+
+  it('nextPrayer returns Prayer.None when PrayerTimes is invalid or date is invalid', () => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    params.polarCircleResolution = PolarCircleResolution.Unresolved;
+    const invalidTimes = new PrayerTimes(
+      new Coordinates(78.22, 15.65),
+      new Date(2025, 5, 21),
+      params,
+    );
+    expect(invalidTimes.isValid).toBe(false);
+    expect(invalidTimes.currentPrayer()).toBe(Prayer.None);
+    expect(invalidTimes.nextPrayer()).toBe(Prayer.None);
+
+    const validTimes = new PrayerTimes(
+      new Coordinates(21.4225, 39.8262),
+      new Date(2025, 5, 21),
+      CalculationMethod.UmmAlQura(),
+    );
+    expect(validTimes.isValid).toBe(true);
+    expect(validTimes.nextPrayer(new Date(NaN))).toBe(Prayer.None);
   });
 });
