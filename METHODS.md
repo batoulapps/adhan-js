@@ -26,6 +26,19 @@ params.adjustments.fajr = 2;
 | shafaq                | Used by the MoonsightingCommittee method to determine how to calculate Isha. See explanation of values below. `General` is the default value.                       |
 | elevationFromHorizon  | Height in meters of the observer above the horizon, used for sunrise and sunset. A number or `{ sunrise, sunset }`. `0` is the default value. See below.            |
 
+#### Prayer time adjustments
+
+Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha must each be at least five
+minutes apart. Adhan applies the calculation method's offsets and rounds
+the times before checking these gaps. If a gap is too short, the configured
+[polar circle resolution](#polarcircleresolution) can try another latitude or date.
+
+Adhan then applies `params.adjustments` once, without further rounding.
+If a custom adjustment leaves less than five minutes between consecutive
+times, `prayerTimes.isValid` is now `false` and all time fields are invalid
+`Date` objects. Earlier versions could return a conflicting timetable or
+select a different latitude or date to accommodate the adjustment.
+
 #### CalculationMethod
 
 | Value                                           | Description                                                                                                                                                                                                                                                                                                           |

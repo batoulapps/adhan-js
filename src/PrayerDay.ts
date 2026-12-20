@@ -6,7 +6,6 @@ import {
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
-  timesInOrder,
 } from './DateUtils.js';
 import { shadowLength } from './Madhab.js';
 
@@ -24,7 +23,7 @@ export interface PrayerDay {
   isha: Date;
 }
 
-/** Calculate one solar day without attempting polar resolution. */
+/** Calculate a candidate using only the method's adjustments and rounding. */
 export function calculatePrayerDay(
   solarTime: SolarTime,
   parameters: CalculationParameters,
@@ -84,7 +83,7 @@ export function calculatePrayerDay(
     ? dateByAddingSeconds(sunriseTime, -night / 7)
     : solarTime.utcDate(solarTime.hourAngle(-parameters.fajrAngle, false));
 
-  if (!timesInOrder(fajrTime, sunriseTime) || safeFajr > fajrTime) {
+  if (!hasMinimumGap(fajrTime, sunriseTime) || safeFajr > fajrTime) {
     fajrTime = safeFajr;
   }
 
@@ -96,7 +95,7 @@ export function calculatePrayerDay(
       ? dateByAddingSeconds(sunsetTime, night / 7)
       : solarTime.utcDate(solarTime.hourAngle(-parameters.ishaAngle, true));
 
-    if (!timesInOrder(sunsetTime, ishaTime) || safeIsha < ishaTime) {
+    if (!hasMinimumGap(sunsetTime, ishaTime) || safeIsha < ishaTime) {
       ishaTime = safeIsha;
     }
   }
@@ -111,35 +110,57 @@ export function calculatePrayerDay(
     }
   }
 
-  const adjusted = (
-    time: Date,
-    name: keyof CalculationParameters['adjustments'],
-  ) => {
-    const minutes =
-      (parameters.adjustments[name] || 0) +
-      (parameters.methodAdjustments[name] || 0);
-    return roundedMinute(
-      dateByAddingMinutes(time, minutes),
-      parameters.rounding,
-    );
-  };
-  const day: PrayerDay = {
-    fajr: adjusted(fajrTime, 'fajr'),
-    sunrise: adjusted(sunriseTime, 'sunrise'),
-    dhuhr: adjusted(dhuhrTime, 'dhuhr'),
-    asr: adjusted(asrTime, 'asr'),
-    sunset: roundedMinute(sunsetTime, parameters.rounding),
-    maghrib: adjusted(maghribTime, 'maghrib'),
-    isha: adjusted(ishaTime, 'isha'),
-  };
+  const { methodAdjustments: offsets, rounding } = parameters;
+  const adjusted = (time: Date, minutes: number) =>
+    roundedMinute(applyOffset(time, minutes), rounding);
 
-  // The gap is checked on the times a caller receives, after adjustments.
+  return validatedPrayerDay({
+    fajr: adjusted(fajrTime, offsets.fajr),
+    sunrise: adjusted(sunriseTime, offsets.sunrise),
+    dhuhr: adjusted(dhuhrTime, offsets.dhuhr),
+    asr: adjusted(asrTime, offsets.asr),
+    sunset: roundedMinute(sunsetTime, rounding),
+    maghrib: adjusted(maghribTime, offsets.maghrib),
+    isha: adjusted(ishaTime, offsets.isha),
+  });
+}
+
+/** Apply custom offsets to the selected day without rounding a second time. */
+export function addCustomOffsets(
+  day: PrayerDay,
+  offsets: CalculationParameters['adjustments'],
+): PrayerDay | null {
+  return validatedPrayerDay({
+    fajr: applyOffset(day.fajr, offsets.fajr),
+    sunrise: applyOffset(day.sunrise, offsets.sunrise),
+    dhuhr: applyOffset(day.dhuhr, offsets.dhuhr),
+    asr: applyOffset(day.asr, offsets.asr),
+    sunset: day.sunset,
+    maghrib: applyOffset(day.maghrib, offsets.maghrib),
+    isha: applyOffset(day.isha, offsets.isha),
+  });
+}
+
+function applyOffset(time: Date, minutes: number): Date {
+  return minutes ? dateByAddingMinutes(time, minutes) : time;
+}
+
+const MIN_PRAYER_GAP_MS = 5 * 60 * 1000;
+
+export function hasMinimumGap(a: Date, b: Date): boolean {
+  if (!isValidDate(a) || !isValidDate(b)) {
+    return false;
+  }
+  return b.getTime() - a.getTime() >= MIN_PRAYER_GAP_MS;
+}
+
+function validatedPrayerDay(day: PrayerDay): PrayerDay | null {
   const isValid =
-    timesInOrder(day.fajr, day.sunrise) &&
-    timesInOrder(day.sunrise, day.dhuhr) &&
-    timesInOrder(day.dhuhr, day.asr) &&
-    timesInOrder(day.asr, day.maghrib) &&
-    timesInOrder(day.maghrib, day.isha);
+    hasMinimumGap(day.fajr, day.sunrise) &&
+    hasMinimumGap(day.sunrise, day.dhuhr) &&
+    hasMinimumGap(day.dhuhr, day.asr) &&
+    hasMinimumGap(day.asr, day.maghrib) &&
+    hasMinimumGap(day.maghrib, day.isha);
 
   return isValid ? day : null;
 }
