@@ -1,13 +1,13 @@
 import moment from 'moment-timezone';
-import CalculationMethod from '../src/CalculationMethod.js';
-import { dateByAddingSeconds, roundedMinute } from '../src/DateUtils.js';
-import Coordinates from '../src/Coordinates.js';
-import HighLatitudeRule from '../src/HighLatitudeRule.js';
-import { PolarCircleResolution } from '../src/PolarCircleResolution.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import { dateByAddingSeconds, roundedMinute } from '../src/utils/DateUtils.js';
+import Coordinates from '../src/models/Coordinates.js';
+import HighLatitudeRule from '../src/models/HighLatitudeRule.js';
+import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
 import PrayerTimes from '../src/PrayerTimes.js';
-import { Rounding } from '../src/Rounding.js';
+import { Rounding } from '../src/models/Rounding.js';
 import SunnahTimes from '../src/SunnahTimes.js';
-import SolarTime from '../src/SolarTime.js';
+import SolarTime from '../src/astronomy/SolarTime.js';
 import { expect, test, vi } from 'vitest';
 
 test('getting sunnah times for the New York timezone', () => {
@@ -38,6 +38,24 @@ test('getting sunnah times for the New York timezone', () => {
       .tz('America/New_York')
       .format('M/D/YY, h:mm A'),
   ).toBe('7/13/15, 1:59 AM');
+});
+
+test('a later Fajr adjustment affects new Sunnah times while existing times stay fixed', () => {
+  const params = CalculationMethod.MuslimWorldLeague();
+  const today = new PrayerTimes(
+    new Coordinates(35.78, -78.64),
+    new Date(2026, 0, 1),
+    params,
+  );
+  const fajr = today.fajr.getTime();
+  const original = new SunnahTimes(today);
+  const midpoint = original.middleOfTheNight.getTime();
+
+  params.adjustments.fajr = 12;
+  const updated = new SunnahTimes(today);
+  expect(today.fajr.getTime()).toBe(fajr);
+  expect(original.middleOfTheNight.getTime()).toBe(midpoint);
+  expect(updated.middleOfTheNight.getTime() - midpoint).toBe(6 * 60_000);
 });
 
 test('getting sunnah times for the London timezone', () => {

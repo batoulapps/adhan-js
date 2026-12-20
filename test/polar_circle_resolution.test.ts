@@ -1,12 +1,12 @@
-import Coordinates from '../src/Coordinates.js';
-import CalculationMethod from '../src/CalculationMethod.js';
-import SolarTime from '../src/SolarTime.js';
-import type CalculationParameters from '../src/CalculationParameters.js';
+import Coordinates from '../src/models/Coordinates.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import SolarTime from '../src/astronomy/SolarTime.js';
+import type CalculationParameters from '../src/models/CalculationParameters.js';
 import { calculatePrayerDay } from '../src/PrayerDay.js';
 import {
   PolarCircleResolution,
   resolvePolarCircle,
-} from '../src/PolarCircleResolution.js';
+} from '../src/models/PolarCircleResolution.js';
 import { assert, describe, it, expect, vi } from 'vitest';
 
 // A misconfigured ishaInterval (< the 5 minute minimum gap) makes maghrib and

@@ -1,4 +1,4 @@
-import { Rounding } from './Rounding.js';
+import { Rounding } from '../models/Rounding.js';
 import { ValueOf } from './TypeUtils.js';
 
 export function dateByAddingMinutes(date: Date, minutes: number) {

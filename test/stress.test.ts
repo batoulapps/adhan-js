@@ -1,8 +1,8 @@
-import CalculationMethod from '../src/CalculationMethod.js';
-import Coordinates from '../src/Coordinates.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import Coordinates from '../src/models/Coordinates.js';
 import PrayerTimes from '../src/PrayerTimes.js';
-import { PolarCircleResolution } from '../src/PolarCircleResolution.js';
-import { isValidDate } from '../src/DateUtils.js';
+import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
+import { isValidDate } from '../src/utils/DateUtils.js';
 import { describe, it, expect } from 'vitest';
 
 const POLAR_CIRCLE_LATITUDE = 66.55;

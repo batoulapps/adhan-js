@@ -1,11 +1,11 @@
-import Astronomical from '../src/Astronomical.js';
-import CalculationMethod from '../src/CalculationMethod.js';
-import CalculationParameters from '../src/CalculationParameters.js';
-import Coordinates from '../src/Coordinates.js';
+import Astronomical from '../src/astronomy/Astronomical.js';
+import CalculationMethod from '../src/models/CalculationMethod.js';
+import CalculationParameters from '../src/models/CalculationParameters.js';
+import Coordinates from '../src/models/Coordinates.js';
 import PrayerTimes from '../src/PrayerTimes.js';
-import SolarTime from '../src/SolarTime.js';
+import SolarTime from '../src/astronomy/SolarTime.js';
 import SunnahTimes from '../src/SunnahTimes.js';
-import { Rounding } from '../src/Rounding.js';
+import { Rounding } from '../src/models/Rounding.js';
 import { describe, expect, it } from 'vitest';
 
 const minutesBetween = (a: Date, b: Date) =>

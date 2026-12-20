@@ -1,13 +1,14 @@
-import type SolarTime from './SolarTime.js';
-import Astronomical from './Astronomical.js';
-import type CalculationParameters from './CalculationParameters.js';
+import type SolarTime from './astronomy/SolarTime.js';
+import Astronomical from './astronomy/Astronomical.js';
+import type CalculationParameters from './models/CalculationParameters.js';
+import type { PrayerAdjustments } from './models/PrayerAdjustments.js';
 import {
   dateByAddingMinutes,
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
-} from './DateUtils.js';
-import { shadowLength } from './Madhab.js';
+} from './utils/DateUtils.js';
+import { shadowLength } from './models/Madhab.js';
 
 // Moonsighting Committee applies a special 1/7 night-fraction rule at high
 // latitudes (>= 55°), where angle-based Fajr/Isha may not exist.
@@ -128,7 +129,7 @@ export function calculatePrayerDay(
 /** Apply custom offsets to the selected day without rounding a second time. */
 export function addCustomOffsets(
   day: PrayerDay,
-  offsets: CalculationParameters['adjustments'],
+  offsets: PrayerAdjustments,
 ): PrayerDay | null {
   return validatedPrayerDay({
     fajr: applyOffset(day.fajr, offsets.fajr),
@@ -166,13 +167,13 @@ function validatedPrayerDay(day: PrayerDay): PrayerDay | null {
 }
 
 /** Relabel a substitute day by whole UTC days, independent of the device time zone. */
-export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay {
+export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay | null {
   if (days === 0) {
-    return day;
+    return validatedPrayerDay(day);
   }
 
   const seconds = days * 86400;
-  return {
+  return validatedPrayerDay({
     fajr: dateByAddingSeconds(day.fajr, seconds),
     sunrise: dateByAddingSeconds(day.sunrise, seconds),
     dhuhr: dateByAddingSeconds(day.dhuhr, seconds),
@@ -180,5 +181,5 @@ export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay {
     sunset: dateByAddingSeconds(day.sunset, seconds),
     maghrib: dateByAddingSeconds(day.maghrib, seconds),
     isha: dateByAddingSeconds(day.isha, seconds),
-  };
+  });
 }

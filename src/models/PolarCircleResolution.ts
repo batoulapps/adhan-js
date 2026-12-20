@@ -3,8 +3,8 @@ import {
   calculatePrayerDay,
   shiftPrayerDay,
   type PrayerDay,
-} from './PrayerDay.js';
-import type SolarTime from './SolarTime.js';
+} from '../PrayerDay.js';
+import type SolarTime from '../astronomy/SolarTime.js';
 
 export const PolarCircleResolution = {
   AqrabBalad: 'AqrabBalad',

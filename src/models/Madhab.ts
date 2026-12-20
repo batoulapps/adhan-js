@@ -1,4 +1,4 @@
-import { ValueOf } from './TypeUtils.js';
+import { ValueOf } from '../utils/TypeUtils.js';
 
 export const Madhab = {
   Shafi: 'shafi',

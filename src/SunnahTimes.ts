@@ -2,7 +2,7 @@ import {
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
-} from './DateUtils.js';
+} from './utils/DateUtils.js';
 import type PrayerTimes from './PrayerTimes.js';
 
 /**

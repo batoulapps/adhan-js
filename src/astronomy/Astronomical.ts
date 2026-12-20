@@ -1,14 +1,14 @@
-import Coordinates from './Coordinates.js';
-import { dateByAddingSeconds, isLeapYear } from './DateUtils.js';
+import Coordinates from '../models/Coordinates.js';
+import { dateByAddingSeconds, isLeapYear } from '../utils/DateUtils.js';
 import {
   degreesToRadians,
   normalizeToScale,
   quadrantShiftAngle,
   radiansToDegrees,
   unwindAngle,
-} from './MathUtils.js';
-import { Shafaq } from './Shafaq.js';
-import { ValueOf } from './TypeUtils.js';
+} from '../utils/MathUtils.js';
+import { Shafaq } from '../models/Shafaq.js';
+import { ValueOf } from '../utils/TypeUtils.js';
 
 const Astronomical = {
   /* The geometric mean longitude of the sun in degrees. */

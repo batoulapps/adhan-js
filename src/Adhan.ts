@@ -1,15 +1,14 @@
-import CalculationMethod from './CalculationMethod.js';
-import CalculationParameters from './CalculationParameters.js';
-import type { ElevationFromHorizon } from './CalculationParameters.js';
-import Coordinates from './Coordinates.js';
-import HighLatitudeRule from './HighLatitudeRule.js';
-import { Madhab } from './Madhab.js';
-import { PolarCircleResolution } from './PolarCircleResolution.js';
-import Prayer from './Prayer.js';
+import CalculationMethod from './models/CalculationMethod.js';
+import CalculationParameters from './models/CalculationParameters.js';
+import Coordinates from './models/Coordinates.js';
+import HighLatitudeRule from './models/HighLatitudeRule.js';
+import { Madhab } from './models/Madhab.js';
+import { PolarCircleResolution } from './models/PolarCircleResolution.js';
+import Prayer from './models/Prayer.js';
 import PrayerTimes from './PrayerTimes.js';
 import Qibla from './Qibla.js';
-import { Rounding } from './Rounding.js';
-import { Shafaq } from './Shafaq.js';
+import { Rounding } from './models/Rounding.js';
+import { Shafaq } from './models/Shafaq.js';
 import SunnahTimes from './SunnahTimes.js';
 
 export {
@@ -27,4 +26,4 @@ export {
   Shafaq,
 };
 
-export type { ElevationFromHorizon };
+export type { ElevationFromHorizon } from './models/ElevationFromHorizon.js';

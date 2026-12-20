@@ -1,9 +1,9 @@
-import Astronomical from '../src/Astronomical.js';
-import Coordinates from '../src/Coordinates.js';
-import SolarTime from '../src/SolarTime.js';
-import SolarCoordinates from '../src/SolarCoordinates.js';
-import { unwindAngle } from '../src/MathUtils.js';
-import { dayOfYear, roundedMinute } from '../src/DateUtils.js';
+import Astronomical from '../src/astronomy/Astronomical.js';
+import Coordinates from '../src/models/Coordinates.js';
+import SolarTime from '../src/astronomy/SolarTime.js';
+import SolarCoordinates from '../src/astronomy/SolarCoordinates.js';
+import { unwindAngle } from '../src/utils/MathUtils.js';
+import { dayOfYear, roundedMinute } from '../src/utils/DateUtils.js';
 import { expect, test } from 'vitest';
 
 test('Calculate solar coordinate values', () => {

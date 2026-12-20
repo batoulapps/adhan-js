@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasMinimumGap } from '../src/PrayerDay.js';
-import * as polarCircle from '../src/PolarCircleResolution.js';
+import * as polarCircle from '../src/models/PolarCircleResolution.js';
 import {
   CalculationMethod,
   Coordinates,

@@ -230,6 +230,12 @@ Sunnah times divide the night from Maghrib to Fajr on the next solar day.
 Near the polar circles, tomorrow's times can be unavailable even when
 today's times are valid. Check `sunnahTimes.isValid` separately.
 
+`PrayerTimes` keeps a reference to your calculation parameters. Changing
+`params.adjustments.fajr` after creating `prayerTimes` leaves today's times
+unchanged, but a new `SunnahTimes(prayerTimes)` uses the updated offset for
+tomorrow's Fajr. To apply new settings to both days, create a new
+`PrayerTimes` first.
+
 ```js
 const sunnahTimes = new SunnahTimes(prayerTimes);
 if (sunnahTimes.isValid) {
