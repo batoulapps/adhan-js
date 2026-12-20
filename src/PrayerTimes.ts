@@ -6,7 +6,7 @@ import {
   PolarCircleResolution,
   resolvePolarCircle,
 } from './PolarCircleResolution.js';
-import { calculatePrayerDay } from './PrayerDay.js';
+import { addCustomOffsets, calculatePrayerDay } from './PrayerDay.js';
 import SolarTime from './SolarTime.js';
 import { ValueOf } from './TypeUtils.js';
 
@@ -25,7 +25,9 @@ import { ValueOf } from './TypeUtils.js';
  *
  * The same happens when the input is invalid: a latitude outside ±90°, a
  * non-finite latitude or longitude, a `utcOffset` outside -12 to +14,
- * or an invalid `date`.
+ * or an invalid `date`. Custom adjustments that leave less than five minutes
+ * between consecutive times (including sunrise) also invalidate the entire
+ * timetable without triggering polar resolution.
  */
 export default class PrayerTimes {
   // Keep the requested solar day even when today's times use a polar substitute.
@@ -71,10 +73,7 @@ export default class PrayerTimes {
   }
 
   /**
-   * Whether all prayer times could be computed. This is false when the
-   * coordinates or date are invalid, or when the location and date fall
-   * inside a polar circle where the sun's position doesn't reach the angle
-   * required for one or more prayers (see the class doc comment above).
+   * Whether all prayer times could be computed with the requested adjustments.
    */
   get isValid() {
     return (
@@ -179,12 +178,14 @@ function resolvePrayerDay(
   solarTime: SolarTime,
   parameters: CalculationParameters,
 ) {
-  const day = calculatePrayerDay(solarTime, parameters);
+  let day = calculatePrayerDay(solarTime, parameters);
   if (
-    day ||
-    parameters.polarCircleResolution === PolarCircleResolution.Unresolved
+    !day &&
+    parameters.polarCircleResolution !== PolarCircleResolution.Unresolved
   ) {
-    return day;
+    day = resolvePolarCircle(solarTime, parameters);
   }
-  return resolvePolarCircle(solarTime, parameters);
+
+  // Custom offsets must never influence the choice of latitude or date.
+  return day ? addCustomOffsets(day, parameters.adjustments) : null;
 }
