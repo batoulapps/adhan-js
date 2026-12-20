@@ -49,6 +49,17 @@ test('default polarCircleResolution is AqrabBalad', () => {
   );
 });
 
+test('custom and method adjustments are independent for each instance', () => {
+  const first = CalculationMethod.MuslimWorldLeague();
+  const second = CalculationMethod.MuslimWorldLeague();
+  first.adjustments.dhuhr = 7;
+  expect(first.methodAdjustments.dhuhr).toBe(1);
+  expect(second.adjustments.dhuhr).toBe(0);
+
+  first.methodAdjustments.dhuhr = 2;
+  expect(second.methodAdjustments.dhuhr).toBe(1);
+});
+
 test('Verifying the angles defined by the calculation method', () => {
   const p1 = CalculationMethod.MuslimWorldLeague();
   expect(p1.fajrAngle).toBe(18);

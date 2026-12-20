@@ -1,6 +1,7 @@
 import type SolarTime from './astronomy/SolarTime.js';
 import Astronomical from './astronomy/Astronomical.js';
 import type CalculationParameters from './models/CalculationParameters.js';
+import type { PrayerAdjustments } from './models/PrayerAdjustments.js';
 import {
   dateByAddingMinutes,
   dateByAddingSeconds,
@@ -128,7 +129,7 @@ export function calculatePrayerDay(
 /** Apply custom offsets to the selected day without rounding a second time. */
 export function addCustomOffsets(
   day: PrayerDay,
-  offsets: CalculationParameters['adjustments'],
+  offsets: PrayerAdjustments,
 ): PrayerDay | null {
   return validatedPrayerDay({
     fajr: applyOffset(day.fajr, offsets.fajr),

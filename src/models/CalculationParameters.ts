@@ -1,13 +1,16 @@
 import type CalculationMethod from './CalculationMethod.js';
 import type Coordinates from './Coordinates.js';
+import {
+  type ElevationFromHorizon,
+  normalizeElevationFromHorizon,
+} from './ElevationFromHorizon.js';
 import { Madhab } from './Madhab.js';
 import HighLatitudeRule from './HighLatitudeRule.js';
 import { PolarCircleResolution } from './PolarCircleResolution.js';
+import { createPrayerAdjustments } from './PrayerAdjustments.js';
 import { Rounding } from './Rounding.js';
 import { Shafaq } from './Shafaq.js';
-import { ValueOf } from '../utils/TypeUtils.js';
-
-export type ElevationFromHorizon = number | { sunrise: number; sunset: number };
+import type { ValueOf } from '../utils/TypeUtils.js';
 
 export default class CalculationParameters {
   // Madhab to determine how Asr is calculated.
@@ -20,24 +23,10 @@ export default class CalculationParameters {
   highLatitudeRule?: ValueOf<Omit<typeof HighLatitudeRule, 'recommended'>>;
 
   // Manual adjustments (in minutes) to be added to each prayer time.
-  adjustments = {
-    fajr: 0,
-    sunrise: 0,
-    dhuhr: 0,
-    asr: 0,
-    maghrib: 0,
-    isha: 0,
-  };
+  adjustments = createPrayerAdjustments();
 
   // Adjustments set by a calculation method. This value should not be manually modified.
-  methodAdjustments = {
-    fajr: 0,
-    sunrise: 0,
-    dhuhr: 0,
-    asr: 0,
-    maghrib: 0,
-    isha: 0,
-  };
+  methodAdjustments = createPrayerAdjustments();
 
   // Rule to determine how to resolve prayer times inside the Polar Circle
   // where daylight or night may persist for more than 24 hours depending
@@ -105,28 +94,6 @@ export default class CalculationParameters {
   }
 
   horizonElevations() {
-    const value = this.elevationFromHorizon ?? 0;
-    let elevations: { sunrise: number; sunset: number };
-    if (typeof value === 'number') {
-      elevations = { sunrise: value, sunset: value };
-    } else {
-      elevations = { sunrise: value.sunrise, sunset: value.sunset };
-    }
-
-    if (
-      !Number.isFinite(elevations.sunrise) ||
-      !Number.isFinite(elevations.sunset)
-    ) {
-      throw new Error(
-        `Invalid elevationFromHorizon: ${JSON.stringify(value)}. Expected a finite number of meters.`,
-      );
-    }
-
-    // A negative value means the horizon is above the observer, such as in a
-    // valley, which is treated the same as a level horizon.
-    return {
-      sunrise: Math.max(0, elevations.sunrise),
-      sunset: Math.max(0, elevations.sunset),
-    };
+    return normalizeElevationFromHorizon(this.elevationFromHorizon ?? 0);
   }
 }

@@ -1,6 +1,5 @@
 import CalculationMethod from './models/CalculationMethod.js';
 import CalculationParameters from './models/CalculationParameters.js';
-import type { ElevationFromHorizon } from './models/CalculationParameters.js';
 import Coordinates from './models/Coordinates.js';
 import HighLatitudeRule from './models/HighLatitudeRule.js';
 import { Madhab } from './models/Madhab.js';
@@ -27,4 +26,4 @@ export {
   Shafaq,
 };
 
-export type { ElevationFromHorizon };
+export type { ElevationFromHorizon } from './models/ElevationFromHorizon.js';
