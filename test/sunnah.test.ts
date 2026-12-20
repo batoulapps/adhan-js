@@ -40,6 +40,24 @@ test('getting sunnah times for the New York timezone', () => {
   ).toBe('7/13/15, 1:59 AM');
 });
 
+test('a later Fajr adjustment affects new Sunnah times while existing times stay fixed', () => {
+  const params = CalculationMethod.MuslimWorldLeague();
+  const today = new PrayerTimes(
+    new Coordinates(35.78, -78.64),
+    new Date(2026, 0, 1),
+    params,
+  );
+  const fajr = today.fajr.getTime();
+  const original = new SunnahTimes(today);
+  const midpoint = original.middleOfTheNight.getTime();
+
+  params.adjustments.fajr = 12;
+  const updated = new SunnahTimes(today);
+  expect(today.fajr.getTime()).toBe(fajr);
+  expect(original.middleOfTheNight.getTime()).toBe(midpoint);
+  expect(updated.middleOfTheNight.getTime() - midpoint).toBe(6 * 60_000);
+});
+
 test('getting sunnah times for the London timezone', () => {
   const coords = new Coordinates(51.5074, -0.1278);
   const params = CalculationMethod.MoonsightingCommittee();

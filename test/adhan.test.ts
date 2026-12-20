@@ -13,7 +13,8 @@ import PrayerTimes from '../src/PrayerTimes.js';
 import qibla from '../src/Qibla.js';
 import SunnahTimes from '../src/SunnahTimes.js';
 import { Rounding } from '../src/models/Rounding.js';
-import { describe, it, expect, test, vi } from 'vitest';
+import SolarTime from '../src/astronomy/SolarTime.js';
+import { afterEach, describe, it, expect, test, vi } from 'vitest';
 
 test('Verifying the night portion defined by the high latitude rule', () => {
   const p1 = new CalculationParameters('Other', 18, 18);
@@ -893,59 +894,38 @@ describe('Polar circle resolution cases', () => {
   };
 
   describe('Regular computation', () => {
-    it('should not attempt to do any resolution if the resolver is set to unresolved', () => {
-      const spy = vi.spyOn(polarCircleResolver, 'resolvePolarCircle');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const prayersTimes1 = new PrayerTimes(
+    afterEach(() => vi.restoreAllMocks());
+
+    it('does not search for a different date or latitude when unresolved', () => {
+      const byDate = vi.spyOn(SolarTime.prototype, 'addingDays');
+      const byLatitude = vi.spyOn(SolarTime.prototype, 'atLatitude');
+      const times = new PrayerTimes(
         ArjeplogSweden,
         dateAffectedByMidnightSun,
         unresolvedParams,
       );
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const prayersTimes2 = new PrayerTimes(
-        ArjeplogSweden,
-        dateAffectedByMidnightSun,
-        unresolvedParams,
-      );
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(times.isValid).toBe(false);
+      expect(byDate).not.toHaveBeenCalled();
+      expect(byLatitude).not.toHaveBeenCalled();
     });
 
-    it('should not attempt to do any resolution if the date is affected neither by the polar night nor by the midnight sun', () => {
-      const spy = vi.spyOn(polarCircleResolver, 'resolvePolarCircle');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const prayersTimes1 = new PrayerTimes(
-        ArjeplogSweden,
-        regularDate,
-        aqrabBaladParams,
-      );
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const prayersTimes2 = new PrayerTimes(
-        ArjeplogSweden,
-        regularDate,
-        aqrabYaumParams,
-      );
+    it.each([aqrabBaladParams, aqrabYaumParams])(
+      'skips $polarCircleResolution when the requested day is valid',
+      (params) => {
+        const resolve = vi.spyOn(polarCircleResolver, 'resolvePolarCircle');
+        const polar = new PrayerTimes(ArjeplogSweden, regularDate, params);
+        const regular = new PrayerTimes(
+          regularCoordinates,
+          dateAffectedByPolarNight,
+          params,
+        );
 
-      expect(spy).not.toHaveBeenCalled();
-    });
-
-    it('should not make any search if the location is outside the polar circles', () => {
-      const spy = vi.spyOn(polarCircleResolver, 'resolvePolarCircle');
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const prayersTimes1 = new PrayerTimes(
-        regularCoordinates,
-        dateAffectedByPolarNight,
-        aqrabBaladParams,
-      );
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const prayersTimes2 = new PrayerTimes(
-        regularCoordinates,
-        dateAffectedByPolarNight,
-        aqrabYaumParams,
-      );
-
-      expect(spy).not.toHaveBeenCalled();
-    });
+        expect(polar.isValid).toBe(true);
+        expect(regular.isValid).toBe(true);
+        expect(resolve).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('Midnight Sun case', () => {

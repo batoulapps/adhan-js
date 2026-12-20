@@ -55,17 +55,20 @@ describe('calculatePrayerDay', () => {
   });
 });
 
-describe('addCustomOffsets', () => {
-  const day: PrayerDay = {
-    fajr: new Date(0),
-    sunrise: new Date(5 * 60_000),
-    dhuhr: new Date(10 * 60_000),
-    asr: new Date(15 * 60_000),
-    sunset: new Date(20 * 60_000),
-    maghrib: new Date(20 * 60_000),
-    isha: new Date(25 * 60_000),
+function makeDay(start: number): PrayerDay {
+  const at = (minutes: number) => new Date(start + minutes * 60_000);
+  return {
+    fajr: at(0),
+    sunrise: at(5),
+    dhuhr: at(10),
+    asr: at(15),
+    sunset: at(20),
+    maghrib: at(20),
+    isha: at(25),
   };
+}
 
+describe('addCustomOffsets', () => {
   it.each([
     { fajr: 1 },
     { sunrise: 1 },
@@ -75,31 +78,34 @@ describe('addCustomOffsets', () => {
     { isha: -1 },
   ])('rejects a gap shortened below five minutes by %j', (offset) => {
     const { adjustments } = CalculationMethod.MuslimWorldLeague();
-    expect(addCustomOffsets(day, { ...adjustments, ...offset })).toBeNull();
+    expect(
+      addCustomOffsets(makeDay(0), { ...adjustments, ...offset }),
+    ).toBeNull();
   });
 });
 
 describe('shiftPrayerDay', () => {
-  const makeDay = (date: Date): PrayerDay => ({
-    fajr: date,
-    sunrise: date,
-    dhuhr: date,
-    asr: date,
-    sunset: date,
-    maghrib: date,
-    isha: date,
+  it('returns the same reference when shifting by 0 days', () => {
+    const result = makeDay(Date.UTC(2026, 0, 1, 5));
+    expect(shiftPrayerDay(result, 0)).toBe(result);
   });
 
-  it('returns the same reference when shifting by 0 days', () => {
-    const result = makeDay(new Date(Date.UTC(2026, 0, 1, 5, 0, 0)));
-    expect(shiftPrayerDay(result, 0)).toBe(result);
+  it.each([0, 1])('rejects a short gap when shifting by %i days', (days) => {
+    const day = makeDay(0);
+    day.isha = new Date(day.isha.getTime() - 1);
+    expect(shiftPrayerDay(day, days)).toBeNull();
+  });
+
+  it('rejects a shift beyond the JavaScript Date range', () => {
+    const day = makeDay(0);
+    // The last representable instant is exactly 100 million days after the epoch.
+    expect(shiftPrayerDay(day, 100_000_000)).toBeNull();
   });
 
   it.each([3, -34])('shifts every field by exactly %i days', (days) => {
     const start = Date.UTC(2026, 0, 1, 5, 30, 15);
-    const day = makeDay(new Date(start));
-    expect(shiftPrayerDay(day, days)).toEqual(
-      makeDay(new Date(start + days * 86400000)),
+    expect(shiftPrayerDay(makeDay(start), days)).toEqual(
+      makeDay(start + days * 86400000),
     );
   });
 
@@ -110,6 +116,7 @@ describe('shiftPrayerDay', () => {
     );
     assert.isNotNull(day);
     const shifted = shiftPrayerDay(day, 1);
+    assert.isNotNull(shifted);
     for (const prayer of Object.keys(day) as (keyof PrayerDay)[]) {
       expect(shifted[prayer].getTime() - day[prayer].getTime()).toBe(86400000);
     }
@@ -125,9 +132,8 @@ describe('shiftPrayerDay', () => {
     process.env.TZ = 'America/New_York';
     try {
       const start = Date.UTC(2026, 2, 7, 12, 0, 0); // March 7, 2026 12:00 UTC
-      const result = makeDay(new Date(start));
-
-      const shifted = shiftPrayerDay(result, 1);
+      const shifted = shiftPrayerDay(makeDay(start), 1);
+      assert.isNotNull(shifted);
 
       expect(shifted.fajr.getTime()).toBe(Date.UTC(2026, 2, 8, 12, 0, 0));
     } finally {

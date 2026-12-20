@@ -2,10 +2,7 @@ import Prayer from './models/Prayer.js';
 import type CalculationParameters from './models/CalculationParameters.js';
 import Coordinates from './models/Coordinates.js';
 import { isValidDate } from './utils/DateUtils.js';
-import {
-  PolarCircleResolution,
-  resolvePolarCircle,
-} from './models/PolarCircleResolution.js';
+import { resolvePolarCircle } from './models/PolarCircleResolution.js';
 import { addCustomOffsets, calculatePrayerDay } from './PrayerDay.js';
 import SolarTime from './astronomy/SolarTime.js';
 import { ValueOf } from './utils/TypeUtils.js';
@@ -13,6 +10,10 @@ import { ValueOf } from './utils/TypeUtils.js';
 /**
  * Computes prayer times for a given location, date, and set of calculation
  * parameters.
+ *
+ * Times are calculated once. The parameters are retained by reference, so
+ * later changes can affect a new `SunnahTimes` instance without changing
+ * the times already calculated here.
  *
  * Near the polar circles the sun may not rise or set, or may not reach the
  * angle required for a given prayer, on certain days of the year. By default
@@ -178,13 +179,9 @@ function resolvePrayerDay(
   solarTime: SolarTime,
   parameters: CalculationParameters,
 ) {
-  let day = calculatePrayerDay(solarTime, parameters);
-  if (
-    !day &&
-    parameters.polarCircleResolution !== PolarCircleResolution.Unresolved
-  ) {
-    day = resolvePolarCircle(solarTime, parameters);
-  }
+  const day =
+    calculatePrayerDay(solarTime, parameters) ??
+    resolvePolarCircle(solarTime, parameters);
 
   // Custom offsets must never influence the choice of latitude or date.
   return day ? addCustomOffsets(day, parameters.adjustments) : null;

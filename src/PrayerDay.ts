@@ -167,13 +167,13 @@ function validatedPrayerDay(day: PrayerDay): PrayerDay | null {
 }
 
 /** Relabel a substitute day by whole UTC days, independent of the device time zone. */
-export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay {
+export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay | null {
   if (days === 0) {
-    return day;
+    return validatedPrayerDay(day);
   }
 
   const seconds = days * 86400;
-  return {
+  return validatedPrayerDay({
     fajr: dateByAddingSeconds(day.fajr, seconds),
     sunrise: dateByAddingSeconds(day.sunrise, seconds),
     dhuhr: dateByAddingSeconds(day.dhuhr, seconds),
@@ -181,5 +181,5 @@ export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay {
     sunset: dateByAddingSeconds(day.sunset, seconds),
     maghrib: dateByAddingSeconds(day.maghrib, seconds),
     isha: dateByAddingSeconds(day.isha, seconds),
-  };
+  });
 }
