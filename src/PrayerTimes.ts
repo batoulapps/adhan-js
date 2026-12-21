@@ -136,9 +136,6 @@ export default class PrayerTimes {
   }
 
   nextPrayer(date = new Date()) {
-    if (!this.isValid || !isValidDate(date)) {
-      return Prayer.None;
-    }
     if (date >= this.isha) {
       return Prayer.None;
     } else if (date >= this.maghrib) {
@@ -151,8 +148,10 @@ export default class PrayerTimes {
       return Prayer.Dhuhr;
     } else if (date >= this.fajr) {
       return Prayer.Sunrise;
-    } else {
+    } else if (date < this.fajr) {
       return Prayer.Fajr;
+    } else {
+      return Prayer.None;
     }
   }
 }
