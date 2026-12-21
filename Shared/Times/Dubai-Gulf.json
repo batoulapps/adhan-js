@@ -11,7 +11,7 @@
         "https://www.awqaf.gov.ae/prayer-times",
         "Official UAE timetable for Dubai, General Authority of Islamic Affairs, Endowments and Zakat, January to November 2026"
     ],
-    "variance": 2,
+    "variance": 1,
     "times": [
         {
             "date": "2026-01-01",
