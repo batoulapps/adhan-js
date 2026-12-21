@@ -148,8 +148,10 @@ export default class PrayerTimes {
       return Prayer.Dhuhr;
     } else if (date >= this.fajr) {
       return Prayer.Sunrise;
-    } else {
+    } else if (date < this.fajr) {
       return Prayer.Fajr;
+    } else {
+      return Prayer.None;
     }
   }
 }
