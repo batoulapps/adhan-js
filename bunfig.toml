@@ -1,0 +1,17 @@
+﻿# Bun configuration for build scripts and unified formatting
+
+[run]
+# Pass glob patterns to scripts without Bun shell expansion
+shell = "system"
+
+[fmt]
+printWidth = 80
+tabWidth = 2
+singleQuote = true
+semi = true
+trailingComma = "all"
+arrowParens = "always"
+endOfLine = "lf"
+sortImports = true
+# Shared/ holds upstream prayer time fixtures synced from adhan-testdata
+ignorePatterns = ["Shared/**"]

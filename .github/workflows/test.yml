@@ -11,10 +11,10 @@ on:
 
 jobs:
   test_matrix:
-    name: Test (Node ${{ matrix.node-version }} on ${{ matrix.os }})
+    name: Test (Bun ${{ matrix.bun-version }} on ${{ matrix.os }})
     strategy:
       matrix:
-        node-version: [20, 22, 24]
+        bun-version: [1.5.0, latest]
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
 
@@ -22,17 +22,16 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
+      - name: Setup Bun ${{ matrix.bun-version }}
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          bun-version: ${{ matrix.bun-version }}
 
       - name: Install Dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Run Tests
-        run: npm run test
+        run: bun run test
 
   qa_and_build:
     name: Lint, Coverage, and Build
@@ -42,22 +41,23 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: 'npm'
+          bun-version: 1.5.0
 
       - name: Install Dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
-      - name: Run Linter
-        run: npm run lint
+      - name: Run Linters
+        run: bun run lint
 
       - name: Build Project
-        run: npm run build
+        run: bun run build
 
-      # Assumes your normal test run generates the coverage folder
+      - name: Run Coverage
+        run: bun run test:coverage
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:

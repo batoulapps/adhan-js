@@ -1,1 +1,2 @@
-npx pretty-quick --staged
+export PATH="$HOME/.bun/bin:$PATH"
+bun ./scripts/huskyGate.ts commit

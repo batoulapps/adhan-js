@@ -1,1 +1,2 @@
-npx --no-install commitlint --edit 
+export PATH="$HOME/.bun/bin:$PATH"
+bun ./scripts/checkCommitMessage.ts "$1"

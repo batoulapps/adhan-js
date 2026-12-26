@@ -1,0 +1,2 @@
+export PATH="$HOME/.bun/bin:$PATH"
+bun ./scripts/huskyGate.ts push

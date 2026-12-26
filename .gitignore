@@ -1,9 +1,26 @@
+# Dependencies
 node_modules/
-coverage/
-.idea
-.vscode/
-.env
-lib/
 
-# TypeScript build info cache
+# Build & test output
+lib/
+dist/
+coverage/
 *.tsbuildinfo
+
+# Caches, temp files, and logs
+.cache/
+.bun/
+tmp/
+.tmp/
+*.log
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Editors & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
