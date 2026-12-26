@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hasMinimumGap } from '../src/PrayerDay.js';
-import * as polarCircle from '../src/models/PolarCircleResolution.js';
+// Verify minimum gaps and prayer time ordering under polar fallbacks
+
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+
 import {
   CalculationMethod,
   Coordinates,
@@ -8,8 +9,11 @@ import {
   PolarCircleResolution,
   PrayerTimes,
   Rounding,
-} from '../src/Adhan.js';
+} from '../src/adhan.js';
+import * as polarCircle from '../src/models/polarCircleResolution.js';
+import { hasMinimumGap } from '../src/prayerDay.js';
 
+// Minimum five-minute gap validation between consecutive prayer times
 describe('hasMinimumGap', () => {
   const gap = 5 * 60_000;
 
@@ -81,7 +85,8 @@ describe('prayer time ordering', () => {
   it('rejects a four-minute gap after method and custom Maghrib adjustments', () => {
     const params = CalculationMethod.MoonsightingCommittee();
     params.ishaInterval = 10;
-    // The method already adds three minutes to Maghrib.
+
+    // The method already adds three minutes to Maghrib
     params.adjustments.maghrib = 3;
     const times = new PrayerTimes(
       new Coordinates(0, 0),
@@ -95,7 +100,9 @@ describe('prayer time ordering', () => {
     const coordinates = new Coordinates(66, 0, 0);
     const date = new Date(2027, 5, 9);
 
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+      mock.restore();
+    });
 
     function timesWithOffset(minutes: number) {
       const params = CalculationMethod.MuslimWorldLeague();
@@ -120,7 +127,7 @@ describe('prayer time ordering', () => {
     it.each([4, 8, 10])(
       'rejects Maghrib +%i minutes without polar fallback',
       (minutes) => {
-        const resolve = vi.spyOn(polarCircle, 'resolvePolarCircle');
+        const resolve = spyOn(polarCircle, 'resolvePolarCircle');
         const times = timesWithOffset(minutes);
         expect(resolve).not.toHaveBeenCalled();
         expect(times.isValid).toBe(false);
@@ -130,6 +137,7 @@ describe('prayer time ordering', () => {
     );
   });
 
+  // Custom offsets apply once to the first polar substitute
   it.each([PolarCircleResolution.AqrabBalad, PolarCircleResolution.AqrabYaum])(
     'applies custom offsets once to the first %s substitute without rounding again',
     (resolution) => {
@@ -147,6 +155,7 @@ describe('prayer time ordering', () => {
       expect(adjusted.maghrib.getTime() - base.maghrib.getTime()).toBe(30_000);
       expect(adjusted.sunset).toEqual(base.sunset);
 
+      // Large custom offsets still invalidate the adjusted day
       params.adjustments.maghrib = 10;
       expect(new PrayerTimes(coordinates, date, params).isValid).toBe(false);
     },

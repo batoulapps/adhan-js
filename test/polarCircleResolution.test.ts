@@ -1,20 +1,21 @@
-import Prayer from '../src/models/Prayer.js';
-import PrayerTimes from '../src/PrayerTimes.js';
-import Coordinates from '../src/models/Coordinates.js';
-import CalculationMethod from '../src/models/CalculationMethod.js';
-import SolarTime from '../src/astronomy/SolarTime.js';
-import type CalculationParameters from '../src/models/CalculationParameters.js';
-import { calculatePrayerDay } from '../src/PrayerDay.js';
+// Verify polar circle resolution fallbacks and unresolved behavior
+
+import { describe, expect, it, spyOn } from 'bun:test';
+import assert from 'node:assert/strict';
+
+import SolarTime from '../src/astronomy/solarTime.js';
+import CalculationMethod from '../src/models/calculationMethod.js';
+import type CalculationParameters from '../src/models/calculationParameters.js';
+import Coordinates from '../src/models/coordinates.js';
 import {
   PolarCircleResolution,
   resolvePolarCircle,
-} from '../src/models/PolarCircleResolution.js';
-import { assert, describe, it, expect, vi } from 'vitest';
+} from '../src/models/polarCircleResolution.js';
+import Prayer from '../src/models/prayer.js';
+import { calculatePrayerDay } from '../src/prayerDay.js';
+import PrayerTimes from '../src/prayerTimes.js';
 
-// A misconfigured ishaInterval (< the 5 minute minimum gap) makes maghrib and
-// isha collide everywhere, at any latitude or date - including the equator.
-// This is used below to force AqrabBalad to search all the way down to (and
-// including) the equator without ever finding a valid candidate.
+// A misconfigured ishaInterval (< 5 minute minimum gap) makes maghrib and isha collide everywhere, forcing AqrabBalad down to the equator with no valid candidate
 const impossibleParameters = (
   resolution: CalculationParameters['polarCircleResolution'] = PolarCircleResolution.AqrabBalad,
 ) => {
@@ -48,7 +49,7 @@ describe('resolvePolarCircle: AqrabBalad equator boundary', () => {
         new Date(2026, 0, 1),
         new Coordinates(latitude, 10),
       );
-      const visit = vi.spyOn(solar, 'atLatitude');
+      const visit = spyOn(solar, 'atLatitude');
       expect(resolvePolarCircle(solar, impossibleParameters())).toBeNull();
       expect(visit).toHaveBeenCalledTimes(1);
       expect(visit.mock.calls[0][0] === 0).toBe(true);
@@ -62,7 +63,7 @@ describe('resolvePolarCircle: AqrabBalad equator boundary', () => {
         new Date(2026, 0, 1),
         new Coordinates(latitude, 10),
       );
-      const visit = vi.spyOn(solar, 'atLatitude').mockImplementation(() => {
+      const visit = spyOn(solar, 'atLatitude').mockImplementation(() => {
         throw new Error('invalid latitude reached the polar search');
       });
       expect(resolvePolarCircle(solar, impossibleParameters())).toBeNull();
@@ -78,7 +79,7 @@ describe('resolvePolarCircle: AqrabBalad equator boundary', () => {
       ),
       CalculationMethod.MuslimWorldLeague(),
     );
-    assert.isNotNull(resolved);
+    assert.ok(resolved);
     expect(resolved.fajr.getTime()).toBeLessThan(resolved.sunrise.getTime());
   });
 });
@@ -89,7 +90,7 @@ describe('resolvePolarCircle: AqrabYaum exhaustion', () => {
       new Date(2026, 0, 1),
       new Coordinates(70, 10),
     );
-    const visit = vi.spyOn(solar, 'addingDays');
+    const visit = spyOn(solar, 'addingDays');
     const resolved = resolvePolarCircle(
       solar,
       impossibleParameters(PolarCircleResolution.AqrabYaum),
@@ -101,6 +102,7 @@ describe('resolvePolarCircle: AqrabYaum exhaustion', () => {
   });
 });
 
+// Unresolved mode and invalid PrayerTimes return null or Prayer.None
 describe('resolvePolarCircle: Unresolved', () => {
   it('returns null without searching', () => {
     const params = CalculationMethod.MuslimWorldLeague();
@@ -109,8 +111,8 @@ describe('resolvePolarCircle: Unresolved', () => {
       new Date(2026, 0, 1),
       new Coordinates(70, 10),
     );
-    const byDate = vi.spyOn(solar, 'addingDays');
-    const byLatitude = vi.spyOn(solar, 'atLatitude');
+    const byDate = spyOn(solar, 'addingDays');
+    const byLatitude = spyOn(solar, 'atLatitude');
     expect(resolvePolarCircle(solar, params)).toBeNull();
     expect(byDate).not.toHaveBeenCalled();
     expect(byLatitude).not.toHaveBeenCalled();

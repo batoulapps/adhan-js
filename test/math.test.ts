@@ -1,14 +1,18 @@
+// Verify angle, rounding and calendar math utilities
+
+import { expect, test } from 'bun:test';
+
+import { Rounding } from '../src/models/rounding.js';
+import { isLeapYear, roundedMinute } from '../src/utils/dateUtils.js';
 import {
-  radiansToDegrees,
   degreesToRadians,
   normalizeToScale,
-  unwindAngle,
   quadrantShiftAngle,
-} from '../src/utils/MathUtils.js';
-import { roundedMinute, isLeapYear } from '../src/utils/DateUtils.js';
-import { Rounding } from '../src/models/Rounding.js';
-import { expect, test } from 'vitest';
+  radiansToDegrees,
+  unwindAngle,
+} from '../src/utils/mathUtils.js';
 
+// Degree/radian conversion and angle normalization
 test('converting between degrees and radians', () => {
   expect(radiansToDegrees(Math.PI)).toBe(180);
   expect(degreesToRadians(180)).toBe(Math.PI);
@@ -76,21 +80,18 @@ test('rounding a date to the closest minute', () => {
   expect(date5.getMinutes()).toBe(2);
   expect(date5.getSeconds()).toBe(0);
 
-  // A time already on an exact minute is its own ceiling: rounding up must
-  // not push it a full minute later.
+  // A time already on an exact minute is its own ceiling: rounding up must not push it a full minute later
   const date6 = roundedMinute(new Date(2015, 0, 1, 10, 2, 0), Rounding.Up);
   expect(date6.getMinutes()).toBe(2);
   expect(date6.getSeconds()).toBe(0);
 
-  // Sub-second residue (the night-portion fajr/isha path produces fractional
-  // seconds) is cleared by rounding.
+  // Rounding clears sub-second residue from the night-portion fajr/isha path
   const date7 = roundedMinute(new Date(2015, 0, 1, 10, 2, 29, 500));
   expect(date7.getMinutes()).toBe(2);
   expect(date7.getSeconds()).toBe(0);
   expect(date7.getMilliseconds()).toBe(0);
 
-  // Like the Swift and Kotlin ports, sub-second residue is dropped before
-  // rounding up, so it doesn't push an exact minute to the next one.
+  // Like the Swift and Kotlin ports, drop sub-second residue before rounding up so an exact minute stays put
   const date8 = roundedMinute(new Date(2015, 0, 1, 10, 2, 0, 500), Rounding.Up);
   expect(date8.getMinutes()).toBe(2);
   expect(date8.getSeconds()).toBe(0);
@@ -108,7 +109,7 @@ test('rounding a date to the closest minute', () => {
   const date11 = roundedMinute(new Date(2015, 0, 1, 10, 2, 30));
   expect(date11.getMinutes()).toBe(3);
 
-  // Rounding.None keeps the instant untouched, milliseconds included.
+  // Rounding.None keeps the instant untouched, milliseconds included
   const date9 = roundedMinute(
     new Date(2015, 0, 1, 10, 2, 29, 500),
     Rounding.None,
@@ -154,6 +155,8 @@ test('determine if a year is a leap year', () => {
   expect(isLeapYear(1800)).toBeFalsy();
   expect(isLeapYear(1900)).toBeFalsy();
   expect(isLeapYear(2100)).toBeFalsy();
+
+  // Gregorian century rule excludes 2200, 2300, 2500 and 2600
   expect(isLeapYear(2200)).toBeFalsy();
   expect(isLeapYear(2300)).toBeFalsy();
   expect(isLeapYear(2500)).toBeFalsy();

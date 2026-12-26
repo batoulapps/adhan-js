@@ -1,11 +1,16 @@
-import * as adhan from '../src/Adhan.js';
+// Public entry point prayer time tests
+
+import { expect, test } from 'bun:test';
+
 import moment from 'moment-timezone';
-import { expect, test } from 'vitest';
+
+import * as adhan from '../src/adhan.js';
 
 function dateByAddingSeconds(date: Date, seconds: number) {
   return new Date(date.getTime() + seconds * 1000);
 }
 
+// Public entry point must reproduce established prayer time values
 test('calculating prayer times', () => {
   const date = new Date(2015, 6, 12);
   const params = adhan.CalculationMethod.NorthAmerica();
@@ -61,6 +66,7 @@ test('useing offsets to manually adjust prayer times', () => {
     '6:26 PM',
   );
 
+  // Manual adjustments apply the same offset to every prayer
   params.adjustments.fajr = 10;
   params.adjustments.sunrise = 10;
   params.adjustments.dhuhr = 10;
@@ -156,6 +162,7 @@ test('getting the time for a given prayer', () => {
   expect(p.timeForPrayer(adhan.Prayer.None)).toBeNull();
 });
 
+// Prayer lookup, current prayer, and next prayer boundaries
 test('getting the current prayer', () => {
   const date = new Date(2015, 8, 1);
   const params = adhan.CalculationMethod.Karachi();
@@ -216,6 +223,7 @@ test('getting the next prayer', () => {
   expect(p.nextPrayer(dateByAddingSeconds(p.isha, 1))).toBe(adhan.Prayer.None);
 });
 
+// Default current/next prayer queries use the current date
 test('getting the current next prayer', () => {
   const date = new Date();
   const params = adhan.CalculationMethod.Karachi();

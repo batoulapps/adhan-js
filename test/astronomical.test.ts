@@ -1,10 +1,13 @@
-import Astronomical from '../src/astronomy/Astronomical.js';
-import Coordinates from '../src/models/Coordinates.js';
-import SolarTime from '../src/astronomy/SolarTime.js';
-import SolarCoordinates from '../src/astronomy/SolarCoordinates.js';
-import { unwindAngle } from '../src/utils/MathUtils.js';
-import { dayOfYear, roundedMinute } from '../src/utils/DateUtils.js';
-import { expect, test } from 'vitest';
+// Astronomical equations and solar time reference tests
+
+import { expect, test } from 'bun:test';
+
+import Astronomical from '../src/astronomy/astronomical.js';
+import SolarCoordinates from '../src/astronomy/solarCoordinates.js';
+import SolarTime from '../src/astronomy/solarTime.js';
+import Coordinates from '../src/models/coordinates.js';
+import { dayOfYear, roundedMinute } from '../src/utils/dateUtils.js';
+import { unwindAngle } from '../src/utils/mathUtils.js';
 
 test('Calculate solar coordinate values', () => {
   // values from Astronomical Algorithms page 165
@@ -129,10 +132,7 @@ test('calculate Solar Time values', () => {
 });
 
 test('hour angle converges near the lower culmination', () => {
-  // Reference times are when the Sun's geometric altitude reaches the angle,
-  // computed with JPL DE440 (Skyfield). On these nights the Sun only just
-  // reaches the angle, where a single correction of the approximate time
-  // left the result about 3 minutes off.
+  // Reference times use JPL DE440 (Skyfield) geometric altitude; on these nights the Sun only just reaches the angle, so one correction of the approximate time was ~3 minutes off
   const cases: [Coordinates, Date, number, boolean, number][] = [
     // Anchorage, Fajr at 18°
     [
@@ -245,9 +245,7 @@ test('get the day of the year for a date', () => {
 });
 
 test('verify approximateTransit near the International Date Line', () => {
-  // For longitude ~177.24°E on Dec 1, 2025, solar transit falls just after UTC midnight.
-  // The raw formula produces a tiny negative number that normalizeToScale wraps to ~1.
-  // The fix should detect this and return a value near 0, not near 1.
+  // At ~177.24°E on Dec 1, 2025, transit falls just after UTC midnight; the raw formula yields a tiny negative wrapped to ~1, but should return near 0
   const longitude = 177.24;
   const jd = Astronomical.julianDay(2025, 12, 1);
   const solar = new SolarCoordinates(jd);
@@ -256,9 +254,8 @@ test('verify approximateTransit near the International Date Line', () => {
     solar.apparentSiderealTime,
     solar.rightAscension,
   );
-  // Transit should be near 0 (just after UTC midnight), not near 1 (just before UTC midnight).
-  // A small negative value (floating-point rounding) is acceptable; what matters is that
-  // m0 was not incorrectly wrapped to ~1 by normalizeToScale.
+
+  // Transit should be near 0, not near 1; a small negative from floating-point rounding is fine, but m0 must not be wrapped to ~1 by normalizeToScale
   expect(m0).toBeGreaterThan(-0.01);
   expect(m0).toBeLessThan(0.1);
 });
@@ -267,6 +264,7 @@ test('verify Right Ascension Edge Case near the International Date Line', () => 
   // Coordinates near the International Date Line (Fiji region, longitude ~177.24°E)
   const coordinates = new Coordinates(42.74674252600066, 177.2401196144623);
   const solar = [];
+
   // Iterate over a full year starting Nov 1, 2025
   for (let i = 0; i <= 365; i++) {
     const date = new Date(2025, 10, 1); // Nov 1, 2025
@@ -283,9 +281,7 @@ test('verify Right Ascension Edge Case near the International Date Line', () => 
   }
 });
 
-// Skyfield 1.55, almanac.find_transits, JPL DE440s, WGS84 at the
-// equator and sea level. UTC instants, before prayer adjustments. Allow
-// two seconds for the solar model and predicted Earth rotation (UT1).
+// Skyfield 1.55 almanac.find_transits with JPL DE440s, WGS84 equator/sea level, UTC instants before prayer adjustments; allow 2s for model and UT1
 function expectTransit(solar: SolarTime, reference: string) {
   const instant = solar.utcDate(0).getTime() + solar.transit * 3600000;
   expect(Math.abs(instant - Date.parse(reference))).toBeLessThan(2000);
@@ -313,8 +309,8 @@ test('steps through both transits on the same UTC date', () => {
   );
   const earlier = expectTransit(solar, '2027-09-13T00:00:10.790Z');
   const later = expectTransit(solar.nextDay(), '2027-09-13T23:59:49.421Z');
-  // Within the model's uncertainty, test the choice using the model's
-  // own full-precision instants. Whole seconds would give a tie.
+
+  // Within model uncertainty, use the model's full-precision instants since whole seconds would give a tie
   const noon = Date.UTC(2027, 8, 13, 12);
   expect(noon - earlier).toBeLessThan(later - noon);
 });
@@ -378,11 +374,13 @@ test('approximate transit nearest the expected transit', () => {
     0.98,
     4,
   );
+
   // Near the start of the day, the previous day's transit is nearer
   expect(Astronomical.approximateTransit(0, 0, 352.8, 0.01)).toBeCloseTo(
     -0.02,
     4,
   );
+
   // Near the end of the day, the next day's transit is nearer
   expect(Astronomical.approximateTransit(0, 0, 7.2, 0.99)).toBeCloseTo(1.02, 4);
 });
@@ -416,6 +414,7 @@ test('calculate the days since the winter or summer solstice', () => {
     364,
   );
 
+  // Summer solstice offsets count days from June across leap years
   expect(Astronomical.daysSinceSolstice(dayOfYear(2015, 5, 21), 2015, -1)).toBe(
     0,
   );

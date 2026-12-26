@@ -1,15 +1,19 @@
-import Coordinates from '../src/models/Coordinates.js';
-import CalculationMethod from '../src/models/CalculationMethod.js';
-import SolarTime from '../src/astronomy/SolarTime.js';
-import PrayerTimes from '../src/PrayerTimes.js';
-import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
+// Verify prayer day calculation, custom offsets and day shifting
+
+import { describe, expect, it } from 'bun:test';
+import assert from 'node:assert/strict';
+
+import SolarTime from '../src/astronomy/solarTime.js';
+import CalculationMethod from '../src/models/calculationMethod.js';
+import Coordinates from '../src/models/coordinates.js';
+import { PolarCircleResolution } from '../src/models/polarCircleResolution.js';
 import {
   addCustomOffsets,
   calculatePrayerDay,
-  shiftPrayerDay,
   type PrayerDay,
-} from '../src/PrayerDay.js';
-import { assert, describe, it, expect } from 'vitest';
+  shiftPrayerDay,
+} from '../src/prayerDay.js';
+import PrayerTimes from '../src/prayerTimes.js';
 
 describe('calculatePrayerDay', () => {
   const params = CalculationMethod.MuslimWorldLeague();
@@ -21,14 +25,14 @@ describe('calculatePrayerDay', () => {
       params,
     );
 
-    assert.isNotNull(result);
+    assert.ok(result);
     expect(Object.keys(result).sort()).toEqual(
       ['asr', 'dhuhr', 'fajr', 'isha', 'maghrib', 'sunrise', 'sunset'].sort(),
     );
   });
 
   it('requires the next sunrise even when seasonal twilight would produce valid times', () => {
-    // Confirmed with Skyfield/DE440s at -0.94507° east and -0.83333° west.
+    // Confirmed with Skyfield/DE440s at -0.94507° east and -0.83333° west
     const coordinates = new Coordinates(66, 0, 0);
     const date = new Date(2027, 5, 11);
     const solar = SolarTime.forDate(date, coordinates, 10, 0);
@@ -68,6 +72,7 @@ function makeDay(start: number): PrayerDay {
   };
 }
 
+// Custom offsets must preserve the minimum five-minute gap
 describe('addCustomOffsets', () => {
   it.each([
     { fajr: 1 },
@@ -98,7 +103,8 @@ describe('shiftPrayerDay', () => {
 
   it('rejects a shift beyond the JavaScript Date range', () => {
     const day = makeDay(0);
-    // The last representable instant is exactly 100 million days after the epoch.
+
+    // The last representable instant is exactly 100 million days after the epoch
     expect(shiftPrayerDay(day, 100_000_000)).toBeNull();
   });
 
@@ -114,26 +120,22 @@ describe('shiftPrayerDay', () => {
       SolarTime.forDate(new Date(2026, 0, 1), new Coordinates(0, 0)),
       CalculationMethod.MuslimWorldLeague(),
     );
-    assert.isNotNull(day);
+    assert.ok(day);
     const shifted = shiftPrayerDay(day, 1);
-    assert.isNotNull(shifted);
+    assert.ok(shifted);
     for (const prayer of Object.keys(day) as (keyof PrayerDay)[]) {
       expect(shifted[prayer].getTime() - day[prayer].getTime()).toBe(86400000);
     }
   });
 
   it('shifts by an exact number of days across a DST transition, with no hour drift', () => {
-    // 2026-03-08 is when America/New_York springs forward (2:00 AM local ->
-    // 3:00 AM local). Running under a DST-observing local timezone here is
-    // deliberate: shiftPrayerDay must add exact UTC days regardless
-    // of local time, and a buggy implementation using local Date arithmetic
-    // would drift by an hour across this boundary.
+    // 2026-03-08 is the America/New_York spring-forward (2:00 -> 3:00 AM), deliberately testing that shiftPrayerDay adds exact UTC days without local Date drift
     const originalTZ = process.env.TZ;
     process.env.TZ = 'America/New_York';
     try {
       const start = Date.UTC(2026, 2, 7, 12, 0, 0); // March 7, 2026 12:00 UTC
       const shifted = shiftPrayerDay(makeDay(start), 1);
-      assert.isNotNull(shifted);
+      assert.ok(shifted);
 
       expect(shifted.fajr.getTime()).toBe(Date.UTC(2026, 2, 8, 12, 0, 0));
     } finally {

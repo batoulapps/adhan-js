@@ -1,13 +1,18 @@
-import fs from 'fs';
-import moment from 'moment-timezone';
-import CalculationMethod from '../src/models/CalculationMethod.js';
-import CalculationParameters from '../src/models/CalculationParameters.js';
-import Coordinates from '../src/models/Coordinates.js';
-import HighLatitudeRule from '../src/models/HighLatitudeRule.js';
-import { Madhab } from '../src/models/Madhab.js';
-import PrayerTimes from '../src/PrayerTimes.js';
-import { expect, test } from 'vitest';
+// Compare calculated prayer times against upstream shared fixtures
 
+import { expect, test } from 'bun:test';
+import fs from 'fs';
+
+import moment from 'moment-timezone';
+
+import CalculationMethod from '../src/models/calculationMethod.js';
+import type CalculationParameters from '../src/models/calculationParameters.js';
+import Coordinates from '../src/models/coordinates.js';
+import HighLatitudeRule from '../src/models/highLatitudeRule.js';
+import { Madhab } from '../src/models/madhab.js';
+import PrayerTimes from '../src/prayerTimes.js';
+
+// Map fixture parameters to calculation parameters
 function parseParams(data: {
   method: string;
   madhab: string;
@@ -15,7 +20,7 @@ function parseParams(data: {
 }) {
   let params: CalculationParameters;
 
-  const method = data['method'];
+  const method = data.method;
   if (method === 'MuslimWorldLeague') {
     params = CalculationMethod.MuslimWorldLeague();
   } else if (method === 'Egyptian') {
@@ -44,14 +49,14 @@ function parseParams(data: {
     params = CalculationMethod.Other();
   }
 
-  const madhab = data['madhab'];
+  const madhab = data.madhab;
   if (madhab === 'Shafi') {
     params.madhab = Madhab.Shafi;
   } else if (madhab === 'Hanafi') {
     params.madhab = Madhab.Hanafi;
   }
 
-  const highLatRule = data['highLatitudeRule'];
+  const highLatRule = data.highLatitudeRule;
   if (highLatRule === 'SeventhOfTheNight') {
     params.highLatitudeRule = HighLatitudeRule.SeventhOfTheNight;
   } else if (highLatRule === 'TwilightAngle') {
@@ -63,39 +68,17 @@ function parseParams(data: {
   return params;
 }
 
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace jest {
-    interface Matchers<R> {
-      toBeWithinRange(comparisonDate: Date, variance: number): R;
-    }
-  }
+// Compare calculated times against fixture expectations within tolerance
+function expectWithinRange(
+  actual: Date,
+  comparison: Date,
+  variance: number,
+): void {
+  const deltaMs = Math.abs(actual.getTime() - comparison.getTime());
+  expect(deltaMs).toBeLessThanOrEqual(variance * 60_000);
 }
 
-expect.extend({
-  toBeWithinRange(initialDate: Date, comparisonDate: Date, variance: number) {
-    const initalValue = initialDate.getTime();
-    const varianceValue = variance * 60 * 1000;
-    const floor = comparisonDate.getTime() - varianceValue;
-    const ceiling = comparisonDate.getTime() + varianceValue;
-    const pass = initalValue >= floor && initalValue <= ceiling;
-    if (pass) {
-      return {
-        message: () =>
-          `expected ${initialDate} not to be within range ${comparisonDate} and a variance of ${variance} minute`,
-        pass: true,
-      };
-    } else {
-      return {
-        message: () =>
-          `expected ${initialDate} to be within range ${comparisonDate} and a variance of ${variance} minute`,
-        pass: false,
-      };
-    }
-  },
-});
-
-type TestFileTime = {
+interface TestFileTime {
   date: string;
   fajr: string;
   sunrise: string;
@@ -103,7 +86,7 @@ type TestFileTime = {
   asr: string;
   maghrib: string;
   isha: string;
-};
+}
 
 interface TestFile {
   params: {
@@ -119,69 +102,72 @@ interface TestFile {
   times: TestFileTime[];
 }
 
+// Validate every upstream fixture against calculated prayer times
 fs.readdirSync('Shared/Times').forEach(function (filename) {
   test(`compare calculated times against the prayer times in ${filename}`, () => {
     const file_contents = fs.readFileSync('Shared/Times/' + filename);
-    const data: TestFile = JSON.parse(file_contents.toString());
+    const data = JSON.parse(file_contents.toString()) as TestFile;
     const coordinates = new Coordinates(
-      data['params']['latitude'],
-      data['params']['longitude'],
+      data.params.latitude,
+      data.params.longitude,
     );
-    const params = parseParams(data['params']);
-    const variance = data['variance'] || 0;
-    data['times'].forEach(function (time) {
-      const date = moment(time['date'], 'YYYY-MM-DD').toDate();
+    const params = parseParams(data.params);
+    const variance = data.variance || 0;
+    data.times.forEach(function (time) {
+      const date = moment(time.date, 'YYYY-MM-DD').toDate();
       const p = new PrayerTimes(coordinates, date, params);
 
       const testFajr = moment
         .tz(
-          time['date'] + ' ' + time['fajr'],
+          time.date + ' ' + time.fajr,
           'YYYY-MM-DD h:mm A',
-          data['params']['timezone'],
+          data.params.timezone,
         )
         .toDate();
       const testSunrise = moment
         .tz(
-          time['date'] + ' ' + time['sunrise'],
+          time.date + ' ' + time.sunrise,
           'YYYY-MM-DD h:mm A',
-          data['params']['timezone'],
+          data.params.timezone,
         )
         .toDate();
       const testDhuhr = moment
         .tz(
-          time['date'] + ' ' + time['dhuhr'],
+          time.date + ' ' + time.dhuhr,
           'YYYY-MM-DD h:mm A',
-          data['params']['timezone'],
+          data.params.timezone,
         )
         .toDate();
       const testAsr = moment
         .tz(
-          time['date'] + ' ' + time['asr'],
+          time.date + ' ' + time.asr,
           'YYYY-MM-DD h:mm A',
-          data['params']['timezone'],
+          data.params.timezone,
         )
         .toDate();
       const testMaghrib = moment
         .tz(
-          time['date'] + ' ' + time['maghrib'],
+          time.date + ' ' + time.maghrib,
           'YYYY-MM-DD h:mm A',
-          data['params']['timezone'],
+          data.params.timezone,
         )
         .toDate();
       const testIsha = moment
         .tz(
-          time['date'] + ' ' + time['isha'],
+          time.date + ' ' + time.isha,
           'YYYY-MM-DD h:mm A',
-          data['params']['timezone'],
+          data.params.timezone,
         )
         .toDate();
 
-      expect(p.fajr).toBeWithinRange(testFajr, variance);
-      expect(p.sunrise).toBeWithinRange(testSunrise, variance);
-      expect(p.dhuhr).toBeWithinRange(testDhuhr, variance);
-      expect(p.asr).toBeWithinRange(testAsr, variance);
-      expect(p.maghrib).toBeWithinRange(testMaghrib, variance);
-      expect(p.isha).toBeWithinRange(testIsha, variance);
+      expectWithinRange(p.fajr, testFajr, variance);
+      expectWithinRange(p.sunrise, testSunrise, variance);
+      expectWithinRange(p.dhuhr, testDhuhr, variance);
+      expectWithinRange(p.asr, testAsr, variance);
+
+      // Maghrib and isha must also match the fixture within tolerance
+      expectWithinRange(p.maghrib, testMaghrib, variance);
+      expectWithinRange(p.isha, testIsha, variance);
     });
   });
 });

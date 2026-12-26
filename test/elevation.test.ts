@@ -1,12 +1,15 @@
-import Astronomical from '../src/astronomy/Astronomical.js';
-import CalculationMethod from '../src/models/CalculationMethod.js';
-import CalculationParameters from '../src/models/CalculationParameters.js';
-import Coordinates from '../src/models/Coordinates.js';
-import PrayerTimes from '../src/PrayerTimes.js';
-import SolarTime from '../src/astronomy/SolarTime.js';
-import SunnahTimes from '../src/SunnahTimes.js';
-import { Rounding } from '../src/models/Rounding.js';
-import { describe, expect, it } from 'vitest';
+// Elevation correction and horizon-based prayer time tests
+
+import { describe, expect, it } from 'bun:test';
+
+import Astronomical from '../src/astronomy/astronomical.js';
+import SolarTime from '../src/astronomy/solarTime.js';
+import CalculationMethod from '../src/models/calculationMethod.js';
+import CalculationParameters from '../src/models/calculationParameters.js';
+import Coordinates from '../src/models/coordinates.js';
+import { Rounding } from '../src/models/rounding.js';
+import PrayerTimes from '../src/prayerTimes.js';
+import SunnahTimes from '../src/sunnahTimes.js';
 
 const minutesBetween = (a: Date, b: Date) =>
   (b.getTime() - a.getTime()) / 60000;
@@ -42,8 +45,7 @@ describe('Astronomical.elevationCorrection', () => {
   });
 
   it('is the dip plus the additional refraction', () => {
-    // dip 0.02917 * sqrt(h) and refraction 0.00617 * sqrt(h), which Odeh
-    // rounds to a total of 0.035333 * sqrt(h)
+    // Dip 0.02917 * sqrt(h) plus refraction 0.00617 * sqrt(h), rounded by Odeh to 0.035333 * sqrt(h)
     const h = 450;
     const components = (0.02917 + 0.00617) * Math.sqrt(h);
     expect(Astronomical.elevationCorrection(h)).toBeCloseTo(components, 3);
@@ -60,10 +62,7 @@ describe('Astronomical.elevationCorrection', () => {
     expect(zenith).toBeCloseTo(91.948, 3);
   });
 
-  // The Air Almanac 2026, table 2 "Depression of Sun at Various Heights, at
-  // Sunrise and Sunset", page A151. Heights are in feet and depressions are
-  // rounded to 0.1 degrees. Rows above 30 000 feet (aircraft heights) are not
-  // included.
+  // Air Almanac 2026 table 2 "Depression of Sun at Various Heights, at Sunrise and Sunset", p A151; feet and 0.1° depressions, excluding rows above 30 000 ft
   it.each([
     [500, 1.3],
     [1000, 1.5],
@@ -116,12 +115,14 @@ describe('CalculationParameters.horizonElevations', () => {
       unroundedParams({ sunrise: 100, sunset: -5 }).horizonElevations(),
     ).toEqual({ sunrise: 100, sunset: 0 });
 
+    // Negative elevations clamp to zero and leave prayer times unchanged
     const base = new PrayerTimes(antalya, equinox, unroundedParams());
     const valley = new PrayerTimes(antalya, equinox, unroundedParams(-200));
     expect(valley.sunrise).toEqual(base.sunrise);
     expect(valley.sunset).toEqual(base.sunset);
   });
 
+  // Invalid elevation inputs fail fast at parameter and prayer-time boundaries
   it.each([
     NaN,
     Infinity,
@@ -183,8 +184,7 @@ describe('PrayerTimes with elevationFromHorizon', () => {
     }
   });
 
-  // Regression check: these bounds come from this library's own output, not
-  // from a published source.
+  // Regression check: these bounds come from this library's own output, not a published source
   it('moves sunrise earlier and sunset/maghrib later by a few minutes at 450 meters', () => {
     const base = new PrayerTimes(antalya, equinox, unroundedParams());
     const elevated = new PrayerTimes(antalya, equinox, unroundedParams(450));
@@ -209,6 +209,7 @@ describe('PrayerTimes with elevationFromHorizon', () => {
     expect(elevated.isha).toEqual(base.isha);
   });
 
+  // Elevation shifts sunset only, so angle-based maghrib and fixed prayers stay unchanged
   it('does not change an angle based maghrib', () => {
     const baseParams = CalculationMethod.Tehran();
     baseParams.rounding = Rounding.None;
@@ -288,8 +289,7 @@ describe('PrayerTimes with elevationFromHorizon', () => {
       -1,
     );
 
-    // A later maghrib with an unchanged fajr shortens the night, moving both
-    // times later.
+    // A later maghrib with unchanged fajr shortens the night, moving both times later
     const base = new SunnahTimes(
       new PrayerTimes(antalya, equinox, unroundedParams()),
     );

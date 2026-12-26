@@ -1,15 +1,20 @@
-import moment from 'moment-timezone';
-import CalculationMethod from '../src/models/CalculationMethod.js';
-import { dateByAddingSeconds, roundedMinute } from '../src/utils/DateUtils.js';
-import Coordinates from '../src/models/Coordinates.js';
-import HighLatitudeRule from '../src/models/HighLatitudeRule.js';
-import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
-import PrayerTimes from '../src/PrayerTimes.js';
-import { Rounding } from '../src/models/Rounding.js';
-import SunnahTimes from '../src/SunnahTimes.js';
-import SolarTime from '../src/astronomy/SolarTime.js';
-import { expect, test, vi } from 'vitest';
+// Verify Sunnah times across timezones, DST and rounding settings
 
+import { expect, test } from 'bun:test';
+
+import moment from 'moment-timezone';
+
+import SolarTime from '../src/astronomy/solarTime.js';
+import CalculationMethod from '../src/models/calculationMethod.js';
+import Coordinates from '../src/models/coordinates.js';
+import HighLatitudeRule from '../src/models/highLatitudeRule.js';
+import { PolarCircleResolution } from '../src/models/polarCircleResolution.js';
+import { Rounding } from '../src/models/rounding.js';
+import PrayerTimes from '../src/prayerTimes.js';
+import SunnahTimes from '../src/sunnahTimes.js';
+import { dateByAddingSeconds, roundedMinute } from '../src/utils/dateUtils.js';
+
+// Sunnah times across timezones and DST transitions
 test('getting sunnah times for the New York timezone', () => {
   const coords = new Coordinates(35.775, -78.6336);
   const params = CalculationMethod.NorthAmerica();
@@ -58,6 +63,7 @@ test('a later Fajr adjustment affects new Sunnah times while existing times stay
   expect(updated.middleOfTheNight.getTime() - midpoint).toBe(6 * 60_000);
 });
 
+// Sunnah times in London and Oslo
 test('getting sunnah times for the London timezone', () => {
   const coords = new Coordinates(51.5074, -0.1278);
   const params = CalculationMethod.MoonsightingCommittee();
@@ -115,6 +121,7 @@ test('getting sunnah times for the Oslo timezone', () => {
   ).toBe('7/2/16, 12:27 AM');
 });
 
+// Sunnah times across US and European DST changes
 test('getting sunnah times for US DST change', () => {
   const coords = new Coordinates(37.7749, -122.4194);
   const params = CalculationMethod.NorthAmerica();
@@ -184,6 +191,7 @@ test('getting sunnah times for Europe DST change', () => {
   ).toBe('10/25/15, 2:42 AM');
 });
 
+// Validity depends on both today and tomorrow having resolvable prayer times
 test('isValid is false when the underlying PrayerTimes is itself invalid', () => {
   const coords = new Coordinates(66.7222444, 17.7189); // Arjeplog, Sweden
   const params = CalculationMethod.MuslimWorldLeague();
@@ -201,8 +209,7 @@ test('isValid is false when the underlying PrayerTimes is itself invalid', () =>
 });
 
 test("isValid is false when today's PrayerTimes is valid but tomorrow's independently fails to resolve", () => {
-  // Skyfield/DE440s confirms the Sun rises on June 3 but does not set.
-  // June 2 needs only that sunrise. Sunnah times need a valid June 3.
+  // Skyfield/DE440s confirms the Sun rises on June 3 but does not set; June 2 needs only that sunrise, while Sunnah times need a valid June 3
   const coords = new Coordinates(66.7222444, 17.7189); // Arjeplog, Sweden
   const params = CalculationMethod.MuslimWorldLeague();
   params.polarCircleResolution = PolarCircleResolution.Unresolved;
@@ -224,8 +231,9 @@ test("isValid is false when today's PrayerTimes is valid but tomorrow's independ
 test.each(['UTC', 'Pacific/Apia'])(
   'seasonal twilight uses the observer date on a %s host',
   (zone) => {
-    // Pacific/Apia skipped December 30, 2011. The observer keeps UTC.
-    vi.stubEnv('TZ', zone);
+    // Pacific/Apia skipped December 30, 2011; the observer keeps UTC
+    const previousZone = process.env.TZ;
+    process.env.TZ = zone;
     try {
       const p = new PrayerTimes(
         new Coordinates(55, 0, 0),
@@ -236,7 +244,11 @@ test.each(['UTC', 'Pacific/Apia'])(
         '2011-12-29T23:12:00.000Z',
       );
     } finally {
-      vi.unstubAllEnvs();
+      if (previousZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = previousZone;
+      }
     }
   },
 );
@@ -246,7 +258,7 @@ test('sunnah times honor the rounding setting of the calculation parameters', ()
   const date = new Date(2015, 6, 12);
   const nextDate = new Date(2015, 6, 13);
 
-  // Mirrors the unrounded computation in SunnahTimes.
+  // Mirrors the unrounded computation in SunnahTimes
   const exactSunnahTimes = (p: PrayerTimes, next: PrayerTimes) => {
     const nightDuration = (next.fajr.getTime() - p.maghrib.getTime()) / 1000;
     return {
@@ -258,8 +270,7 @@ test('sunnah times honor the rounding setting of the calculation parameters', ()
     };
   };
 
-  // With rounding disabled, the prayer times keep their seconds and the
-  // sunnah times must not silently round them back to the nearest minute.
+  // With rounding disabled, prayer times keep their seconds and sunnah times must not silently round them back to the nearest minute
   const noneParams = CalculationMethod.NorthAmerica();
   noneParams.rounding = Rounding.None;
   const noneTimes = new PrayerTimes(coords, date, noneParams);
@@ -275,8 +286,7 @@ test('sunnah times honor the rounding setting of the calculation parameters', ()
     noneExpected.lastThirdOfTheNight.getTime(),
   );
 
-  // With rounding up, the sunnah times are rounded up just like the prayer
-  // times, rather than to the nearest minute.
+  // With rounding up, sunnah times round up like prayer times rather than to the nearest minute
   const upParams = CalculationMethod.NorthAmerica();
   upParams.rounding = Rounding.Up;
   const upTimes = new PrayerTimes(coords, date, upParams);
@@ -290,8 +300,8 @@ test('sunnah times honor the rounding setting of the calculation parameters', ()
       roundedMinute(upExpected[key], Rounding.Up).getTime(),
     );
   }
-  // The exact last third falls 20 seconds past the minute on this date, so
-  // rounding up and rounding to the nearest minute disagree.
+
+  // The exact last third falls 20 seconds past the minute, so rounding up and rounding to the nearest minute disagree
   expect(upSunnah.lastThirdOfTheNight.getTime()).not.toBe(
     roundedMinute(upExpected.lastThirdOfTheNight, Rounding.Nearest).getTime(),
   );
