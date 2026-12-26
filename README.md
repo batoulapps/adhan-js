@@ -58,14 +58,14 @@ We provide both ESM and UMD bundles for native use in the browser via CDN.
 
 Install the package via your preferred package manager.
 
-```
-npm install adhan
+```sh
+bun add adhan
 ```
 
-#### ES Modules
+#### Node ES Modules
 
 ```js
-import { Coordinates, CalculationMethod, PrayerTimes } from 'adhan';
+import { CalculationMethod, Coordinates, PrayerTimes } from 'adhan';
 
 const coordinates = new Coordinates(35.789751, -78.691249);
 const params = CalculationMethod.MoonsightingCommittee();
@@ -166,10 +166,10 @@ const date = new Date(2026, 0, 1); // January 1, 2026
 
 The rest of the needed information is contained within the `CalculationParameters` object.
 
-[Calculation Parameters & Methods Guide](METHODS.md)
+[Calculation Parameters & Methods Guide](docs/methods.md)
 
 If the location is above its horizon, such as a hill or tower overlooking the
-sea, see [Elevation](ELEVATION.md) for adjusting sunrise and sunset.
+sea, see [Elevation](docs/elevation.md) for adjusting sunrise and sunset.
 
 ### Prayer Times
 
@@ -209,7 +209,7 @@ if (prayerTimes.isValid) {
 }
 ```
 
-See [`polarCircleResolution`](METHODS.md) for the other available
+See [`polarCircleResolution`](docs/methods.md) for the other available
 resolution strategies.
 
 ### Convenience Utilities
@@ -260,17 +260,33 @@ var qiblaDirection = Qibla(coordinates);
 
 ### Full Example
 
-See `example.html` for a full browser based example.
+See [examples/browser.html](examples/browser.html) for a full browser example written in TypeScript. Run it with `bun examples/browser.html`.
 
 ## Migration
 
-Migrating from version 3.x? Read the [migration guide](MIGRATION.md)
+Migrating from version 3.x? Read the [migration guide](docs/migration.md)
+
+## Development
+
+This project uses [Bun](https://bun.sh) 1.5.0 exclusively.
+
+```sh
+bun install
+bun test
+bun check
+bun lint
+bun format
+bun run build
+bun run verify
+```
+
+Calculation notes and references live in [docs/knowledge](docs/knowledge/README.md). Agent rules live in [AGENTS.md](AGENTS.md).
 
 ## Contributing
 
-Adhan is made publicly available to provide a well tested and well documented library for Islamic prayer times to all developers. We accept feature contributions provided that they are properly documented and include the appropriate unit tests. We are also looking for contributions in the form of unit tests of of prayer times for different locations, we do ask that the source of the comparison values be properly documented.
+Adhan is made publicly available to provide a well tested and well documented library for Islamic prayer times to all developers. We accept feature contributions provided that they are properly documented and include the appropriate unit tests. We are also looking for contributions in the form of unit tests of prayer times for different locations; we ask that the source of the comparison values be properly documented.
 
-**Note:** Commit messages should follow the [commit message convention](./.github/COMMIT_CONVENTIONS.md) so that changelogs can be automatically generated. Commit messages will be automatically validated upon commit. **If you are not familiar with the commit message convention, you should use `npm run commit` instead of `git commit`**, which provides an interactive CLI for generating proper commit messages.
+Commit messages follow [Conventional Commits](./.github/COMMIT_CONVENTIONS.md) so changelogs can be generated automatically. Husky validates every commit message and blocks commits or pushes with errors, warnings, or info diagnostics.
 
 ## License
 
