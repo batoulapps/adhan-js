@@ -1,0 +1,8 @@
+{
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**", "lib/**", "coverage/**", "Shared/**"],
+  "config": {
+    "default": true,
+    "MD013": false
+  }
+}
