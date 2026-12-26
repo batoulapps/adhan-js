@@ -1,0 +1,58 @@
+{
+  // Treat license and lock files as plain text to avoid Markdown diagnostics
+  "files.associations": {
+    "*.license": "plaintext",
+    "LICENSE": "plaintext",
+    "bun.lock": "plaintext",
+    "bunfig.toml": "ini",
+    "*.jsonc": "jsonc"
+  },
+  // Match .gitattributes and the checkCodeRules whitespace gate
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.trimFinalNewlines": true,
+  // Hide generated build and coverage output from the explorer
+  "files.exclude": {
+    "lib": true,
+    "coverage": true,
+    "**/*.tsbuildinfo": true
+  },
+  "search.exclude": {
+    "lib": true,
+    "coverage": true,
+    "bun.lock": true
+  },
+  "files.watcherExclude": {
+    "**/lib/**": true,
+    "**/coverage/**": true,
+    "**/node_modules/**": true
+  },
+  // Bun fmt and Husky own formatting; ESLint fixes are safe on save
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+  "editor.rulers": [80],
+  "editor.formatOnSave": false,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  // Use the project TypeScript version and relative .js import specifiers
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.preferences.importModuleSpecifier": "relative",
+  "typescript.preferences.quoteStyle": "single",
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "typescript.tsserver.experimental.enableProjectDiagnostics": false,
+  // Point both extensions at the centralized configs under config/
+  "eslint.useFlatConfig": true,
+  "eslint.options": {
+    "overrideConfigFile": "config/eslint.config.ts"
+  },
+  "eslint.validate": ["typescript"],
+  "markdownlint.configFile": "config/markdownlint.json",
+  "markdownlint.validate": ["markdown"],
+  "[markdown]": {
+    "editor.wordWrap": "on"
+  }
+}

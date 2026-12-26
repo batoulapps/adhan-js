@@ -1,0 +1,50 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "bun: format",
+      "type": "shell",
+      "command": "bun format",
+      "group": "none",
+      "problemMatcher": []
+    },
+    {
+      "label": "bun: lint",
+      "type": "shell",
+      "command": "bun lint",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "bun: check",
+      "type": "shell",
+      "command": "bun check",
+      "group": "test",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "bun: test",
+      "type": "shell",
+      "command": "bun test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "bun: build",
+      "type": "shell",
+      "command": "bun run build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "bun: verify",
+      "type": "shell",
+      "command": "bun run verify",
+      "group": "test",
+      "problemMatcher": "$tsc"
+    }
+  ]
+}
