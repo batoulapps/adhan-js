@@ -4,7 +4,6 @@ import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
 const SECRET_PATTERNS =
   /-----BEGIN [A-Z ]*PRIVATE KEY-----|"private_key"\s*:|"client_secret"\s*:/;
 
@@ -161,6 +160,15 @@ function commitMode(): boolean {
         'config/markdownlint.json',
         ...md,
       ],
+    });
+  }
+
+  // Validate workspace settings when the .vscode folder is part of the commit
+  const settings = stagedFiles('.vscode/settings.json');
+  if (settings.length > 0) {
+    checks.push({
+      name: 'VS Code settings',
+      args: ['bun', './scripts/checkVscodeSettings.ts'],
     });
   }
   checks.push({ name: 'Type check', args: ['bun', 'check'] });

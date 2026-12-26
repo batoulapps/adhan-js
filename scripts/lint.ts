@@ -1,7 +1,6 @@
 // Run every linter with buffered, professional terminal output
 
 import { spawnSync } from 'node:child_process';
-
 interface Check {
   name: string;
   args: string[];
@@ -28,6 +27,10 @@ const checks: Check[] = [
     args: ['bun', './scripts/checkCodeRules.ts'],
   },
   { name: 'Type check', args: ['bun', 'check'] },
+  {
+    name: 'VS Code settings',
+    args: ['bun', './scripts/checkVscodeSettings.ts'],
+  },
   { name: 'Format check', args: ['bun', 'fmt', '--check'] },
 ];
 
