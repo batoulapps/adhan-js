@@ -113,7 +113,6 @@ function checkFile(path: string, text: string): RuleError[] {
     });
   }
 
-  // Scan tokens to locate every comment and its line
   const comments = scanComments(text);
   const commentLines = new Set<number>();
 
@@ -148,6 +147,12 @@ function checkFile(path: string, text: string): RuleError[] {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
+    if (/[ \t]+$/.test(line)) {
+      errors.push({ line: i + 1, message: 'Remove trailing whitespace' });
+    }
+    if (line.trim() === '' && (lines[i - 1] ?? '').trim() === '') {
+      errors.push({ line: i + 1, message: 'Use at most one blank line' });
+    }
     if (
       /\bdebugger\b/.test(line) ||
       (!isScript && line.includes('console.log('))

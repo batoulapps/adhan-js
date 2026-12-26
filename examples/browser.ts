@@ -100,7 +100,7 @@ if (prayerTimes.isValid) {
     ? format(sunnahTimes.lastThirdOfTheNight)
     : '--:--';
 
-  // Show the current prayer and countdown to the next one
+  // timeForPrayer returns null once no prayer remains today
   const current = prayerTimes.currentPrayer();
   const next = prayerTimes.nextPrayer();
   element('current-prayer').textContent = current;

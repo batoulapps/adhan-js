@@ -13,7 +13,7 @@ import PrayerTimes from './prayerTimes.js';
 import Qibla from './qibla.js';
 import SunnahTimes from './sunnahTimes.js';
 
-// Re-export the public classes and enums used by consumers
+// Keep exported names stable for semver compatibility
 export {
   Prayer,
   Madhab,
