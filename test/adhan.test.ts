@@ -262,6 +262,29 @@ test('calculating Moonsighting Committee prayer times at a high latitude locatio
   expect(moment(p.isha).tz('Europe/Oslo').format('h:mm A')).toBe('5:02 PM');
 });
 
+test('applying the Moonsighting Committee 55° rule in both hemispheres', () => {
+  const date = new Date(2026, 11, 1);
+  const times = (latitude: number) =>
+    new PrayerTimes(
+      new Coordinates(latitude, 0),
+      date,
+      CalculationMethod.MoonsightingCommittee(),
+    );
+
+  const south = times(-58);
+  expect(moment(south.fajr).tz('UTC').format('HH:mm')).toBe('02:06');
+  expect(moment(south.isha).tz('UTC').format('HH:mm')).toBe('21:33');
+
+  // Exactly 55° uses a seventh of the night, the same as just beyond it
+  for (const sign of [1, -1]) {
+    const night = (latitude: number) => {
+      const p = times(sign * latitude);
+      return p.sunrise.getTime() - p.fajr.getTime();
+    };
+    expect(Math.abs(night(55) - night(55.001))).toBeLessThanOrEqual(60_000);
+  }
+});
+
 test('calculating times for turkey method', () => {
   // values from https://namazvakitleri.diyanet.gov.tr/en-US/9541/prayer-time-for-istanbul
   const date = new Date(2020, 3, 16);
