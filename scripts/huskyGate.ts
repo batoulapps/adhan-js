@@ -171,6 +171,20 @@ function commitMode(): boolean {
       args: ['bun', './scripts/checkVscodeSettings.ts'],
     });
   }
+
+  // Check knowledge links and fixtures only when their inputs change
+  if (ts.length > 0 || md.length > 0) {
+    checks.push({
+      name: 'Docs links',
+      args: ['bun', './scripts/checkDocs.ts'],
+    });
+  }
+  if (stagedFiles('Shared/Times/*.json').length > 0) {
+    checks.push({
+      name: 'Fixtures',
+      args: ['bun', './scripts/checkFixtures.ts'],
+    });
+  }
   checks.push({ name: 'Type check', args: ['bun', 'check'] });
   return execute(checks);
 }
@@ -181,13 +195,18 @@ function pushMode(): boolean {
   if (!checkTrackedSecrets() || !checkRangeMessages(pushBase())) {
     return false;
   }
+
+  // Package integrity runs after Build so tarball contents are checked
   const checks: Check[] = [
     { name: 'Full lint', args: ['bun', 'lint'] },
     { name: 'Type check', args: ['bun', 'check'] },
     { name: 'Format check', args: ['bun', 'fmt', '--check'] },
     { name: 'Code rules', args: ['bun', './scripts/checkCodeRules.ts'] },
     { name: 'Tests', args: ['bun', 'test'] },
+
+    // Build and package checks verify the exact publishable output
     { name: 'Build', args: ['bun', 'run', 'build'] },
+    { name: 'Package integrity', args: ['bun', './scripts/checkPackage.ts'] },
   ];
   const ok = execute(checks);
   console.log(`Elapsed: ${((Date.now() - started) / 1000).toFixed(1)}s`);

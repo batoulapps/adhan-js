@@ -31,6 +31,8 @@ const checks: Check[] = [
     name: 'VS Code settings',
     args: ['bun', './scripts/checkVscodeSettings.ts'],
   },
+  { name: 'Docs links', args: ['bun', './scripts/checkDocs.ts'] },
+  { name: 'Fixtures', args: ['bun', './scripts/checkFixtures.ts'] },
   { name: 'Format check', args: ['bun', 'fmt', '--check'] },
 ];
 

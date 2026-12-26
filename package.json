@@ -20,7 +20,8 @@
     "docs",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "!**/*.tsbuildinfo"
   ],
   "scripts": {
     "test": "bun test",
@@ -31,6 +32,7 @@
     "format:check": "bun fmt --check",
     "build": "bun ./scripts/build.ts",
     "build:types": "bunx tsc -b config/tsconfig.types.json",
+    "check:package": "bun ./scripts/checkPackage.ts",
     "verify": "bun lint && bun test && bun run build",
     "deps:update": "bun update",
     "prepare": "husky"
