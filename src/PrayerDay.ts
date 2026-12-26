@@ -79,7 +79,7 @@ export function calculatePrayerDay(
   }
 
   const useSeventh =
-    seasonal && coordinates.latitude >= HIGH_LATITUDE_THRESHOLD;
+    seasonal && Math.abs(coordinates.latitude) >= HIGH_LATITUDE_THRESHOLD;
   let fajrTime = useSeventh
     ? dateByAddingSeconds(sunriseTime, -night / 7)
     : solarTime.utcDate(solarTime.hourAngle(-parameters.fajrAngle, false));
