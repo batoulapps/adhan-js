@@ -221,6 +221,45 @@ test("isValid is false when today's PrayerTimes is valid but tomorrow's independ
   expect(sunnah.isValid).toBe(false);
 });
 
+// 66°N in early June: Fajr on June 10 is at 00:23 UTC, and a Maghrib adjustment
+// can bring Maghrib on June 9 (23:29 UTC) up to it or past it. Isha moves too,
+// to stay five minutes after Maghrib.
+test.each([
+  { adjustment: 0, maghrib: '09 23:29', middle: '09 23:56', third: '10 00:05' },
+  {
+    adjustment: 53,
+    maghrib: '10 00:22',
+    middle: '10 00:23',
+    third: '10 00:23',
+  },
+  { adjustment: 54, maghrib: '10 00:23', middle: null, third: null },
+  { adjustment: 60, maghrib: '10 00:29', middle: null, third: null },
+])(
+  'sunnah times need a Fajr later than Maghrib (Maghrib +$adjustment min)',
+  ({ adjustment, maghrib, middle, third }) => {
+    const params = CalculationMethod.MuslimWorldLeague();
+    params.highLatitudeRule = HighLatitudeRule.SeventhOfTheNight;
+    params.adjustments.maghrib = adjustment;
+    params.adjustments.isha = adjustment;
+    const prayerTimes = new PrayerTimes(
+      new Coordinates(66, 0),
+      new Date(2027, 5, 9),
+      params,
+    );
+    const utc = (date: Date) => moment(date).utc().format('DD HH:mm');
+    expect(prayerTimes.isValid).toBe(true);
+    expect(utc(prayerTimes.maghrib)).toBe(maghrib);
+    expect(utc(prayerTimes.nextPrayerDay()!.fajr)).toBe('10 00:23');
+
+    const sunnah = new SunnahTimes(prayerTimes);
+    expect(sunnah.isValid).toBe(middle !== null);
+    if (middle !== null) {
+      expect(utc(sunnah.middleOfTheNight)).toBe(middle);
+      expect(utc(sunnah.lastThirdOfTheNight)).toBe(third);
+    }
+  },
+);
+
 test.each(['UTC', 'Pacific/Apia'])(
   'seasonal twilight uses the observer date on a %s host',
   (zone) => {

@@ -17,7 +17,9 @@ export default class SunnahTimes {
 
   constructor(prayerTimes: PrayerTimes) {
     const tomorrow = prayerTimes.nextPrayerDay();
-    if (!tomorrow) {
+    // Adjustments can move Maghrib to or past the following Fajr, which leaves
+    // no night to divide.
+    if (!tomorrow || tomorrow.fajr.getTime() <= prayerTimes.maghrib.getTime()) {
       this.middleOfTheNight = new Date(NaN);
       this.lastThirdOfTheNight = new Date(NaN);
       return;
@@ -39,7 +41,8 @@ export default class SunnahTimes {
   /**
    * Whether both Sunnah times could be computed. This can be false even
    * when the `PrayerTimes` passed into the constructor was valid, since
-   * this also depends on the following day's prayer times being resolvable.
+   * this also depends on the following day's prayer times being resolvable
+   * and on its Fajr being later than Maghrib.
    */
   get isValid() {
     return (
