@@ -32,6 +32,19 @@ const FORBIDDEN_PREFIXES = [
 
 const errors: string[] = [];
 
+// typescript-eslint 8.x refuses TS 7 and requires TypeScript below 6.1
+const tsVersion = (
+  JSON.parse(await Bun.file('node_modules/typescript/package.json').text()) as {
+    version: string;
+  }
+).version;
+const [tsMajor = 0, tsMinor = 0] = tsVersion.split('.').map(Number);
+if (tsMajor > 6 || (tsMajor === 6 && tsMinor >= 1)) {
+  errors.push(
+    `TypeScript ${tsVersion} is incompatible with typescript-eslint 8.x (requires <6.1.0)`,
+  );
+}
+
 // Foreign lockfiles and package-manager calls break the Bun-only contract
 for (const lock of ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']) {
   if (existsSync(lock)) {
