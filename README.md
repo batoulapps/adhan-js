@@ -286,7 +286,7 @@ Calculation notes and references live in [docs/knowledge](docs/knowledge/README.
 
 Adhan is made publicly available to provide a well tested and well documented library for Islamic prayer times to all developers. We accept feature contributions provided that they are properly documented and include the appropriate unit tests. We are also looking for contributions in the form of unit tests of prayer times for different locations; we ask that the source of the comparison values be properly documented.
 
-Commit messages follow [Conventional Commits](./.github/COMMIT_CONVENTIONS.md) so changelogs can be generated automatically. Husky validates every commit message and blocks commits or pushes with errors, warnings, or info diagnostics.
+Commit messages follow [Conventional Commits](AGENTS.md#commit-rules) so changelogs can be generated automatically. Husky validates every commit message and blocks commits or pushes with errors, warnings, or info diagnostics.
 
 ## License
 
