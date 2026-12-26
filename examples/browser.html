@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Adhan JS Example</title>
+    <script type="module" src="./browser.ts"></script>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 400px;
+        margin: 40px auto;
+        padding: 20px;
+        line-height: 1.6;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #eee;
+        padding: 6px 0;
+      }
+      .label {
+        font-weight: bold;
+      }
+      .meta {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Raleigh, NC</h2>
+    <div class="meta" id="meta-display"></div>
+
+    <div id="timetable">
+      <div class="row">
+        <span class="label">Fajr</span><span id="fajr"></span>
+      </div>
+      <div class="row">
+        <span class="label">Sunrise</span><span id="sunrise"></span>
+      </div>
+      <div class="row">
+        <span class="label">Dhuhr</span><span id="dhuhr"></span>
+      </div>
+      <div class="row">
+        <span class="label">Asr</span><span id="asr"></span>
+      </div>
+      <div class="row">
+        <span class="label">Maghrib</span><span id="maghrib"></span>
+      </div>
+      <div class="row">
+        <span class="label">Isha</span><span id="isha"></span>
+      </div>
+      <br />
+      <div class="row">
+        <span class="label">Middle of Night</span><span id="midnight"></span>
+      </div>
+      <div class="row">
+        <span class="label">Last Third of Night</span
+        ><span id="last-third"></span>
+      </div>
+      <br />
+      <div class="row" style="text-transform: capitalize">
+        <span class="label">Current Prayer</span
+        ><span id="current-prayer"></span>
+      </div>
+      <div class="row" style="text-transform: capitalize">
+        <span class="label">Next Prayer</span><span id="next-prayer"></span>
+      </div>
+    </div>
+  </body>
+</html>
