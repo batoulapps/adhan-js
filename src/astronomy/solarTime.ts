@@ -1,18 +1,15 @@
-import Astronomical from './Astronomical.js';
-import Coordinates from '../models/Coordinates.js';
-import { dayOfYear } from '../utils/DateUtils.js';
-import { degreesToRadians, radiansToDegrees } from '../utils/MathUtils.js';
-import SolarCoordinates from './SolarCoordinates.js';
+// Solar transit, rising, and setting times for one solar day at a location
+
+import Coordinates from '../models/coordinates.js';
+import { dayOfYear } from '../utils/dateUtils.js';
+import { degreesToRadians, radiansToDegrees } from '../utils/mathUtils.js';
+import Astronomical from './astronomical.js';
+import SolarCoordinates from './solarCoordinates.js';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 
-/* The sun's transit, rising and setting for one solar day at a location.
-   Times are in hours from 0h UTC on the UTC day of the expected transit (see
-   `utcDate`).
-
-   Use `SolarTime.forDate` to get the solar day for a calendar date, and
-   `nextDay` for the day after. */
+// Times are hours from 0h UTC on the UTC day of expected transit; see utcDate, SolarTime.forDate, and nextDay
 export default class SolarTime {
   readonly observer: Readonly<Coordinates>;
   readonly solar: SolarCoordinates;
@@ -23,29 +20,24 @@ export default class SolarTime {
   readonly sunrise: number;
   readonly sunset: number;
 
-  // The expected transit and the start of its UTC day, in milliseconds
-  // since the epoch
+  // The expected transit and the start of its UTC day, in milliseconds since the epoch
   private readonly expectedTransit: number;
   private readonly startOfDay: number;
   private readonly sunriseElevation: number;
   private readonly sunsetElevation: number;
 
-  /* The solar day for `date` at the location. This is the only place a
-     calendar date is used: the date's year, month and day become local noon
-     at the location's UTC offset. */
+  // The solar day for date: its year, month, and day become local noon at the location's UTC offset
   static forDate(
     date: Date,
     coordinates: Coordinates,
     sunriseElevation = 0,
     sunsetElevation = 0,
   ) {
-    // setUTCFullYear preserves years 0–99, which Date.UTC maps to 1900–1999.
+    // setUTCFullYear preserves years 0-99, which Date.UTC maps to 1900-1999
     const noonUTC = new Date(12 * MILLISECONDS_PER_HOUR);
     noonUTC.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
 
-    // Copy the coordinates so later edits by the caller can't change Sunnah times.
-    // The constructor also normalizes longitude before we calculate local noon,
-    // even for a plain object or a longitude reassigned after construction.
+    // Copy coordinates so caller edits cannot change Sunnah times; the constructor normalizes longitude before local noon
     const observer = new Coordinates(
       coordinates.latitude,
       coordinates.longitude,
@@ -61,13 +53,12 @@ export default class SolarTime {
     );
   }
 
-  /* Without a UTC offset the location keeps local mean time, which is what
-     the longitude alone implies. */
+  // Without a UTC offset the location keeps local mean time implied by longitude alone
   private static utcOffset(coordinates: Coordinates) {
     return coordinates.utcOffset ?? coordinates.longitude / 15;
   }
 
-  /* The transit nearest `expectedTransit` is used. */
+  // The transit nearest expectedTransit is used
   private constructor(
     expectedTransit: number,
     coordinates: Coordinates,
@@ -106,8 +97,7 @@ export default class SolarTime {
         this.nextSolar.rightAscension,
       );
 
-    // The approximate transit can be off by a few seconds, so correct the
-    // transits on both sides of the expected time and keep the nearer one
+    // The approximate transit can be off by a few seconds, so correct both neighboring transits and keep the nearer one
     let m0Before = Astronomical.approximateTransit(
       coordinates.longitude,
       this.solar.apparentSiderealTime,
@@ -131,14 +121,10 @@ export default class SolarTime {
       this.transit = transitAfter;
     }
 
-    /* Standard altitude of the Sun at apparent rising and setting, accounting
-       for refraction (0°34') and the semidiameter (0°16'), from Astronomical
-       Algorithms page 101. As in the text and in published prayer time
-       tables, the Sun's parallax (8.8", about 1 second) is not included. */
+    // Standard Sun altitude -50/60° accounts for refraction (0°34') and semidiameter (0°16'), Meeus page 101; Ref: docs/knowledge/solarTime.md:15
     const solarAltitude = -50.0 / 60.0;
-    // An observer elevated above the horizon sees the Sun rise earlier and set
-    // later, since the visible horizon is lower and the Sun's rays are
-    // refracted further.
+
+    // An elevated observer sees a lower visible horizon and further refracted rays, so sunrise is earlier and sunset later
     const sunriseAltitude =
       solarAltitude - Astronomical.elevationCorrection(sunriseElevation);
     const sunsetAltitude =
@@ -148,14 +134,12 @@ export default class SolarTime {
     this.sunset = this.hourAngle(sunsetAltitude, true);
   }
 
-  /* The following solar day */
+  // The following solar day
   nextDay() {
     return this.addingDays(1);
   }
 
-  /* The solar day a number of days away. A solar day is within about 30
-     seconds of 24 hours, so even half a year away the transit nearest this
-     one plus that many days is still that day's. */
+  // The solar day a number of days away; transit stays within about 30 seconds of 24 hours even half a year out
   addingDays(days: number) {
     return new SolarTime(
       this.startOfDay +
@@ -167,7 +151,7 @@ export default class SolarTime {
     );
   }
 
-  /* The same solar day at another latitude */
+  // The same solar day at another latitude
   atLatitude(latitude: number) {
     return new SolarTime(
       this.expectedTransit,
@@ -181,8 +165,7 @@ export default class SolarTime {
     );
   }
 
-  // Read the location's calendar fields directly. Reconstructing a Date
-  // in the device zone could skip a day that exists at the observer.
+  // Read the location's calendar fields directly; reconstructing a Date in the device zone could skip a day that exists at the observer
   get localDate() {
     const local = new Date(
       this.expectedTransit +
@@ -195,10 +178,9 @@ export default class SolarTime {
     };
   }
 
-  /* The time `hours` after 0h UTC on this solar day's UTC day */
+  // The time hours after 0h UTC on this solar day's UTC day
   utcDate(hours: number) {
-    // Floor to whole seconds. Compare in hours because multiplying an exact
-    // second (e.g. -61 / 3600) by 3600 can put it just below that second.
+    // Floor to whole seconds; compare in hours since multiplying an exact second by 3600 can fall just below it
     const nearest = Math.round(hours * 3600);
     const seconds = hours < nearest / 3600 ? nearest - 1 : nearest;
     return new Date(this.startOfDay + seconds * 1000);
@@ -221,9 +203,7 @@ export default class SolarTime {
   }
 
   afternoon(shadowLength: number) {
-    // The noon shadow is cast when the sun is at transit, so use the
-    // declination interpolated to transit rather than the one at 0h UT.
-    // Transit can be up to a day away from 0h UT depending on longitude.
+    // Noon shadow uses declination interpolated to transit, which can be up to a day from 0h UT depending on longitude
     const noonDeclination = Astronomical.interpolate(
       this.solar.declination,
       this.prevSolar.declination,
@@ -234,9 +214,7 @@ export default class SolarTime {
     const inverse = shadowLength + Math.tan(degreesToRadians(tangent));
     const angle = radiansToDegrees(Math.atan(1.0 / inverse));
 
-    // A valid afternoon time requires that the sun's disc is fully above
-    // the horizon. The hourAngle calcuation is based on the midpoint of
-    // the sun's disc.
+    // A valid afternoon time requires the Sun's disc fully above the horizon; hourAngle uses the disc midpoint
     const solarAngularDiameter = 32.0 / 60.0;
     if (angle <= solarAngularDiameter / 2) {
       return NaN;
@@ -248,12 +226,12 @@ export default class SolarTime {
       0,
     );
 
-    // Confirm the sun's maximum altitude on this day actually reaches the computed angle.
+    // Confirm the Sun's maximum altitude on this day reaches the computed angle
     if (maxAltitude < angle) {
       return NaN;
     }
 
-    // Confirm the resulting time is after solar transit (noon) to ensure this is afternoon.
+    // Confirm the resulting time is after solar transit (noon) to ensure this is afternoon
     const result = this.hourAngle(angle, true);
     if (result <= this.transit) {
       return NaN;

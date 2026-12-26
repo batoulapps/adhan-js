@@ -1,9 +1,11 @@
-import Coordinates, { normalizeLongitude } from './models/Coordinates.js';
+// Compute the Qibla direction toward the Kaaba from observer coordinates
+
+import Coordinates, { normalizeLongitude } from './models/coordinates.js';
 import {
   degreesToRadians,
   radiansToDegrees,
   unwindAngle,
-} from './utils/MathUtils.js';
+} from './utils/mathUtils.js';
 
 export default function qibla(coordinates: Coordinates) {
   const makkah = new Coordinates(21.4225241, 39.8261818);

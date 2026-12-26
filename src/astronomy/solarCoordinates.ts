@@ -1,9 +1,11 @@
-import Astronomical from './Astronomical.js';
+// Compute the Sun's declination, right ascension, and apparent sidereal time
+
 import {
   degreesToRadians,
   radiansToDegrees,
   unwindAngle,
-} from '../utils/MathUtils.js';
+} from '../utils/mathUtils.js';
+import Astronomical from './astronomical.js';
 
 export default class SolarCoordinates {
   declination: number;
@@ -24,18 +26,12 @@ export default class SolarCoordinates {
       Astronomical.apparentObliquityOfTheEcliptic(T, Epsilon0),
     );
 
-    /* declination: The declination of the sun, the angle between
-            the rays of the Sun and the plane of the Earth's
-            equator, in degrees.
-            Equation from Astronomical Algorithms page 165 */
+    // Declination of the Sun in degrees, angle between its rays and Earth's equator, Ref: docs/knowledge/astronomy.md:91
     this.declination = radiansToDegrees(
       Math.asin(Math.sin(EpsilonApparent) * Math.sin(Lambda)),
     );
 
-    /* rightAscension: Right ascension of the Sun, the angular distance on the
-            celestial equator from the vernal equinox to the hour circle,
-            in degrees.
-            Equation from Astronomical Algorithms page 165 */
+    // Right ascension of the Sun in degrees from the vernal equinox along the celestial equator, Meeus page 165
     this.rightAscension = unwindAngle(
       radiansToDegrees(
         Math.atan2(
@@ -45,9 +41,7 @@ export default class SolarCoordinates {
       ),
     );
 
-    /* apparentSiderealTime: Apparent sidereal time, the hour angle of the vernal
-            equinox, in degrees.
-            Equation from Astronomical Algorithms page 88 */
+    // Apparent sidereal time in degrees, the hour angle of the vernal equinox, Meeus page 88
     this.apparentSiderealTime =
       Theta0 +
       (dPsi * 3600 * Math.cos(degreesToRadians(Epsilon0 + dEpsilon))) / 3600;

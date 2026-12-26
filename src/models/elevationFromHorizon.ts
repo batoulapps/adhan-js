@@ -1,4 +1,6 @@
-/** Height in meters above the horizon, which may differ to the east and west. */
+// Elevation above the horizon in meters, which may differ to the east and west
+
+// Observer height above the horizon, lowering sunrise and sunset dip - Ref: docs/knowledge/solarTime.md:19
 export type ElevationFromHorizon = number | { sunrise: number; sunset: number };
 
 export function normalizeElevationFromHorizon(value: ElevationFromHorizon) {
@@ -11,6 +13,6 @@ export function normalizeElevationFromHorizon(value: ElevationFromHorizon) {
     );
   }
 
-  // A horizon above the observer, as in a valley, is treated as level.
+  // A horizon above the observer, as in a valley, is treated as level
   return { sunrise: Math.max(0, sunrise), sunset: Math.max(0, sunset) };
 }

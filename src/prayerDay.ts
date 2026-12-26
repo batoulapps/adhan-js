@@ -1,17 +1,18 @@
-import type SolarTime from './astronomy/SolarTime.js';
-import Astronomical from './astronomy/Astronomical.js';
-import type CalculationParameters from './models/CalculationParameters.js';
-import type { PrayerAdjustments } from './models/PrayerAdjustments.js';
+// Compute and validate a single day's prayer times
+
+import Astronomical from './astronomy/astronomical.js';
+import type SolarTime from './astronomy/solarTime.js';
+import type CalculationParameters from './models/calculationParameters.js';
+import { shadowLength } from './models/madhab.js';
+import type { PrayerAdjustments } from './models/prayerAdjustments.js';
 import {
   dateByAddingMinutes,
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
-} from './utils/DateUtils.js';
-import { shadowLength } from './models/Madhab.js';
+} from './utils/dateUtils.js';
 
-// Moonsighting Committee applies a special 1/7 night-fraction rule at high
-// latitudes (>= 55°), where angle-based Fajr/Isha may not exist.
+// Moonsighting Committee uses a 1/7 night fraction at |latitude| >= 55° where angle-based twilight may not exist (Ref: docs/knowledge/isha.md:27)
 const HIGH_LATITUDE_THRESHOLD = 55;
 
 export interface PrayerDay {
@@ -24,7 +25,7 @@ export interface PrayerDay {
   isha: Date;
 }
 
-/** Calculate a candidate using only the method's adjustments and rounding. */
+// Calculate a candidate using only the method's adjustments and rounding
 export function calculatePrayerDay(
   solarTime: SolarTime,
   parameters: CalculationParameters,
@@ -41,8 +42,7 @@ export function calculatePrayerDay(
     return null;
   }
 
-  // The night requires tomorrow's sunrise, even if seasonal adjustments
-  // could produce twilight times without it. Tomorrow's sunset is optional.
+  // Night length needs tomorrow's sunrise even if seasonal adjustments produce twilight without it; tomorrow's sunset is optional
   const tomorrowSolarTime = solarTime.nextDay();
   const tomorrowSunrise = tomorrowSolarTime.utcDate(tomorrowSolarTime.sunrise);
   if (!isValidDate(tomorrowSunrise)) {
@@ -53,7 +53,7 @@ export function calculatePrayerDay(
     solarTime.afternoon(shadowLength(parameters.madhab)),
   );
 
-  // Moonsighting Committee uses seasonal limits instead of night portions.
+  // Moonsighting Committee uses seasonal twilight limits instead of night portions (Ref: docs/knowledge/fajr.md:27)
   const seasonal = parameters.method === 'MoonsightingCommittee';
   let safeFajr: Date;
   let safeIsha: Date;
@@ -78,6 +78,7 @@ export function calculatePrayerDay(
     );
   }
 
+  // At |latitude| >= 55° the seasonal rule approximates dawn and Isha with a 1/7 night fraction (Ref: docs/knowledge/isha.md:27)
   const useSeventh =
     seasonal && Math.abs(coordinates.latitude) >= HIGH_LATITUDE_THRESHOLD;
   let fajrTime = useSeventh
@@ -126,7 +127,7 @@ export function calculatePrayerDay(
   });
 }
 
-/** Apply custom offsets to the selected day without rounding a second time. */
+// Apply custom offsets to the selected day without rounding a second time
 export function addCustomOffsets(
   day: PrayerDay,
   offsets: PrayerAdjustments,
@@ -146,6 +147,7 @@ function applyOffset(time: Date, minutes: number): Date {
   return minutes ? dateByAddingMinutes(time, minutes) : time;
 }
 
+// Consecutive times require a five-minute gap (Ref: docs/knowledge/asr.md:34)
 const MIN_PRAYER_GAP_MS = 5 * 60 * 1000;
 
 export function hasMinimumGap(a: Date, b: Date): boolean {
@@ -166,7 +168,7 @@ function validatedPrayerDay(day: PrayerDay): PrayerDay | null {
   return isValid ? day : null;
 }
 
-/** Relabel a substitute day by whole UTC days, independent of the device time zone. */
+// Relabel a substitute day by whole UTC days, independent of the device time zone
 export function shiftPrayerDay(day: PrayerDay, days: number): PrayerDay | null {
   if (days === 0) {
     return validatedPrayerDay(day);

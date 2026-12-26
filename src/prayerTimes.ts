@@ -1,42 +1,20 @@
-import Prayer from './models/Prayer.js';
-import type CalculationParameters from './models/CalculationParameters.js';
-import Coordinates from './models/Coordinates.js';
-import { isValidDate } from './utils/DateUtils.js';
-import { resolvePolarCircle } from './models/PolarCircleResolution.js';
-import { addCustomOffsets, calculatePrayerDay } from './PrayerDay.js';
-import SolarTime from './astronomy/SolarTime.js';
-import { ValueOf } from './utils/TypeUtils.js';
+// Calculate and query prayer times for a location, date, and parameters
 
-/**
- * Computes prayer times for a given location, date, and set of calculation
- * parameters.
- *
- * Times are calculated once. The parameters are retained by reference, so
- * later changes can affect a new `SunnahTimes` instance without changing
- * the times already calculated here.
- *
- * Near the polar circles the sun may not rise or set, or may not reach the
- * angle required for a given prayer, on certain days of the year. By default
- * `calculationParameters.polarCircleResolution` is `AqrabBalad`, which
- * automatically substitutes the closest usable latitude in these cases. If a
- * substitute can't be found (or `polarCircleResolution` is `Unresolved`),
- * every prayer time field below is set to an invalid `Date` (i.e.
- * `isNaN(date.getTime())`) rather than a subset of them, so check `isValid`
- * (or an individual field) before using the times.
- *
- * The same happens when the input is invalid: a latitude outside ±90°, a
- * non-finite latitude or longitude, a `utcOffset` outside -12 to +14,
- * or an invalid `date`. Custom adjustments that leave less than five minutes
- * between consecutive times (including sunrise) also invalidate the entire
- * timetable without triggering polar resolution.
- */
+import SolarTime from './astronomy/solarTime.js';
+import type CalculationParameters from './models/calculationParameters.js';
+import type Coordinates from './models/coordinates.js';
+import { resolvePolarCircle } from './models/polarCircleResolution.js';
+import Prayer from './models/prayer.js';
+import { addCustomOffsets, calculatePrayerDay } from './prayerDay.js';
+import { isValidDate } from './utils/dateUtils.js';
+import type { ValueOf } from './utils/typeUtils.js';
+
+// Compute times once; parameters stay referenced so later edits affect new SunnahTimes instances only
 export default class PrayerTimes {
-  // Keep the requested solar day even when today's times use a polar substitute.
+  // Keep the requested solar day even when today's times use a polar substitute
   readonly #solarTime: SolarTime | null;
 
-  // Every field starts as an invalid Date and is only set once all prayer
-  // times have been computed, so callers can't accidentally use a subset of
-  // the times.
+  // Unresolvable polar circles or invalid input set every field to an invalid Date; check isValid (Ref: docs/knowledge/polarCircleResolution.md:25)
   fajr = new Date(NaN);
   sunrise = new Date(NaN);
   dhuhr = new Date(NaN);
@@ -73,9 +51,7 @@ export default class PrayerTimes {
     this.isha = day.isha;
   }
 
-  /**
-   * Whether all prayer times could be computed with the requested adjustments.
-   */
+  // Whether all prayer times could be computed with the requested adjustments
   get isValid() {
     return (
       isValidDate(this.fajr) &&
@@ -88,7 +64,8 @@ export default class PrayerTimes {
     );
   }
 
-  /** @internal Resolve tomorrow independently of today's polar substitute. */
+  // Resolve tomorrow independently of today's polar substitute
+  /** @internal */
   nextPrayerDay() {
     if (!this.isValid || !this.#solarTime) {
       return null;
@@ -156,6 +133,7 @@ export default class PrayerTimes {
   }
 }
 
+// Reject non-finite or out-of-range coordinates, offsets outside -12 to +14, and invalid dates (Ref: docs/knowledge/solarTime.md:9)
 function validatedSolarTime(
   coordinates: Coordinates,
   date: Date,
@@ -177,6 +155,7 @@ function validatedSolarTime(
   return SolarTime.forDate(date, coordinates, sunrise, sunset);
 }
 
+// Polar resolution runs only after candidate times fail; gaps under 5 min invalidate all times without polar resolution (Ref: docs/knowledge/polarCircleResolution.md:13)
 function resolvePrayerDay(
   solarTime: SolarTime,
   parameters: CalculationParameters,
@@ -185,6 +164,6 @@ function resolvePrayerDay(
     calculatePrayerDay(solarTime, parameters) ??
     resolvePolarCircle(solarTime, parameters);
 
-  // Custom offsets must never influence the choice of latitude or date.
+  // Custom offsets must never influence the choice of latitude or date
   return day ? addCustomOffsets(day, parameters.adjustments) : null;
 }

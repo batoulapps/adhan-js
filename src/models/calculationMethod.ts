@@ -1,5 +1,9 @@
-import CalculationParameters from './CalculationParameters.js';
-import { Rounding } from './Rounding.js';
+// Preset calculation methods with their standard Fajr and Isha angles
+
+import CalculationParameters from './calculationParameters.js';
+import { Rounding } from './rounding.js';
+
+// Preset angles follow the Fajr and Isha guides - Ref: docs/knowledge/fajr.md:9
 
 const CalculationMethod = {
   // Muslim World League
@@ -23,7 +27,7 @@ const CalculationMethod = {
     return params;
   },
 
-  // Umm al-Qura University, Makkah
+  // Umm al-Qura University, Makkah - Ref: docs/knowledge/isha.md:7
   UmmAlQura() {
     return new CalculationParameters('UmmAlQura', 18.5, 0, 90);
   },
@@ -41,7 +45,7 @@ const CalculationMethod = {
     return params;
   },
 
-  // Moonsighting Committee
+  // Moonsighting Committee - Ref: docs/knowledge/isha.md:17
   MoonsightingCommittee() {
     const params = new CalculationParameters('MoonsightingCommittee', 18, 18);
     params.methodAdjustments = {
@@ -65,7 +69,7 @@ const CalculationMethod = {
     return new CalculationParameters('Kuwait', 18, 17.5);
   },
 
-  // Qatar
+  // Qatar - Ref: docs/knowledge/isha.md:7
   Qatar() {
     return new CalculationParameters('Qatar', 18, 0, 90);
   },

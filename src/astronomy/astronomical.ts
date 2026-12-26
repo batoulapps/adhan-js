@@ -1,20 +1,23 @@
-import Coordinates from '../models/Coordinates.js';
-import { dateByAddingSeconds, isLeapYear } from '../utils/DateUtils.js';
+// Solar, lunar, and rise/set astronomical equations from Meeus Astronomical Algorithms
+
+import type Coordinates from '../models/coordinates.js';
+import { Shafaq } from '../models/shafaq.js';
+import { dateByAddingSeconds, isLeapYear } from '../utils/dateUtils.js';
 import {
   degreesToRadians,
   normalizeToScale,
   quadrantShiftAngle,
   radiansToDegrees,
   unwindAngle,
-} from '../utils/MathUtils.js';
-import { Shafaq } from '../models/Shafaq.js';
-import { ValueOf } from '../utils/TypeUtils.js';
+} from '../utils/mathUtils.js';
+import type { ValueOf } from '../utils/typeUtils.js';
 
 const Astronomical = {
-  /* The geometric mean longitude of the sun in degrees. */
+  // The geometric mean longitude of the sun in degrees
   meanSolarLongitude(julianCentury: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 163 */
+
+    // Meeus page 163; Ref: docs/knowledge/astronomy.md:8
     const term1 = 280.4664567;
     const term2 = 36000.76983 * T;
     const term3 = 0.0003032 * Math.pow(T, 2);
@@ -22,10 +25,11 @@ const Astronomical = {
     return unwindAngle(L0);
   },
 
-  /* The geometric mean longitude of the moon in degrees. */
+  // The geometric mean longitude of the moon in degrees
   meanLunarLongitude(julianCentury: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 144 */
+
+    // Meeus page 144; Ref: docs/knowledge/astronomy.md:16
     const term1 = 218.3165;
     const term2 = 481267.8813 * T;
     const Lp = term1 + term2;
@@ -34,7 +38,8 @@ const Astronomical = {
 
   ascendingLunarNodeLongitude(julianCentury: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 144 */
+
+    // Meeus page 144; Ref: docs/knowledge/astronomy.md:24
     const term1 = 125.04452;
     const term2 = 1934.136261 * T;
     const term3 = 0.0020708 * Math.pow(T, 2);
@@ -43,10 +48,11 @@ const Astronomical = {
     return unwindAngle(Omega);
   },
 
-  /* The mean anomaly of the sun. */
+  // The mean anomaly of the sun
   meanSolarAnomaly(julianCentury: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 163 */
+
+    // Meeus page 163; Ref: docs/knowledge/astronomy.md:32
     const term1 = 357.52911;
     const term2 = 35999.05029 * T;
     const term3 = 0.0001537 * Math.pow(T, 2);
@@ -54,10 +60,11 @@ const Astronomical = {
     return unwindAngle(M);
   },
 
-  /* The Sun's equation of the center in degrees. */
+  // The Sun's equation of the center in degrees
   solarEquationOfTheCenter(julianCentury: number, meanAnomaly: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 164 */
+
+    // Meeus page 164; Ref: docs/knowledge/astronomy.md:40
     const Mrad = degreesToRadians(meanAnomaly);
     const term1 =
       (1.914602 - 0.004817 * T - 0.000014 * Math.pow(T, 2)) * Math.sin(Mrad);
@@ -66,12 +73,12 @@ const Astronomical = {
     return term1 + term2 + term3;
   },
 
-  /* The apparent longitude of the Sun, referred to the
-        true equinox of the date. */
+  // The apparent longitude of the Sun referred to the true equinox of the date
   apparentSolarLongitude(julianCentury: number, meanLongitude: number) {
     const T = julianCentury;
     const L0 = meanLongitude;
-    /* Equation from Astronomical Algorithms page 164 */
+
+    // Meeus page 164; Ref: docs/knowledge/astronomy.md:50
     const longitude =
       L0 +
       Astronomical.solarEquationOfTheCenter(
@@ -84,12 +91,11 @@ const Astronomical = {
     return unwindAngle(Lambda);
   },
 
-  /* The mean obliquity of the ecliptic, formula
-        adopted by the International Astronomical Union.
-        Represented in degrees. */
+  // Mean obliquity of the ecliptic in degrees, per the International Astronomical Union formula
   meanObliquityOfTheEcliptic(julianCentury: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 147 */
+
+    // Meeus page 147; Ref: docs/knowledge/astronomy.md:58
     const term1 = 23.439291;
     const term2 = 0.013004167 * T;
     const term3 = 0.0000001639 * Math.pow(T, 2);
@@ -97,23 +103,24 @@ const Astronomical = {
     return term1 - term2 - term3 + term4;
   },
 
-  /* The mean obliquity of the ecliptic, corrected for
-        calculating the apparent position of the sun, in degrees. */
+  // The apparent obliquity of the ecliptic in degrees, corrected for the sun's apparent position
   apparentObliquityOfTheEcliptic(
     julianCentury: number,
     meanObliquityOfTheEcliptic: number,
   ) {
     const T = julianCentury;
     const Epsilon0 = meanObliquityOfTheEcliptic;
-    /* Equation from Astronomical Algorithms page 165 */
+
+    // Meeus page 165; Ref: docs/knowledge/astronomy.md:66
     const O = 125.04 - 1934.136 * T;
     return Epsilon0 + 0.00256 * Math.cos(degreesToRadians(O));
   },
 
-  /* Mean sidereal time, the hour angle of the vernal equinox, in degrees. */
+  // Mean sidereal time, the hour angle of the vernal equinox, in degrees
   meanSiderealTime(julianCentury: number) {
     const T = julianCentury;
-    /* Equation from Astronomical Algorithms page 165 */
+
+    // Meeus page 165; Ref: docs/knowledge/astronomy.md:74
     const JD = T * 36525 + 2451545.0;
     const term1 = 280.46061837;
     const term2 = 360.98564736629 * (JD - 2451545);
@@ -124,7 +131,7 @@ const Astronomical = {
   },
 
   nutationInLongitude(
-    julianCentury: number,
+    _julianCentury: number,
     solarLongitude: number,
     lunarLongitude: number,
     ascendingNode: number,
@@ -132,7 +139,8 @@ const Astronomical = {
     const L0 = solarLongitude;
     const Lp = lunarLongitude;
     const Omega = ascendingNode;
-    /* Equation from Astronomical Algorithms page 144 */
+
+    // Meeus page 144; Ref: docs/knowledge/astronomy.md:83
     const term1 = (-17.2 / 3600) * Math.sin(degreesToRadians(Omega));
     const term2 = (1.32 / 3600) * Math.sin(2 * degreesToRadians(L0));
     const term3 = (0.23 / 3600) * Math.sin(2 * degreesToRadians(Lp));
@@ -141,7 +149,7 @@ const Astronomical = {
   },
 
   nutationInObliquity(
-    julianCentury: number,
+    _julianCentury: number,
     solarLongitude: number,
     lunarLongitude: number,
     ascendingNode: number,
@@ -149,7 +157,8 @@ const Astronomical = {
     const L0 = solarLongitude;
     const Lp = lunarLongitude;
     const Omega = ascendingNode;
-    /* Equation from Astronomical Algorithms page 144 */
+
+    // Meeus page 144; Ref: docs/knowledge/astronomy.md:84
     const term1 = (9.2 / 3600) * Math.cos(degreesToRadians(Omega));
     const term2 = (0.57 / 3600) * Math.cos(2 * degreesToRadians(L0));
     const term3 = (0.1 / 3600) * Math.cos(2 * degreesToRadians(Lp));
@@ -165,7 +174,8 @@ const Astronomical = {
     const Phi = observerLatitude;
     const delta = declination;
     const H = localHourAngle;
-    /* Equation from Astronomical Algorithms page 93 */
+
+    // Meeus page 93
     const term1 =
       Math.sin(degreesToRadians(Phi)) * Math.sin(degreesToRadians(delta));
     const term2 =
@@ -175,26 +185,17 @@ const Astronomical = {
     return radiansToDegrees(Math.asin(term1 + term2));
   },
 
-  /* How far, in degrees, the Sun's altitude at rising and setting is lowered
-     for an observer at the given height in meters above their horizon. */
+  // How far, in degrees, the Sun's altitude at rising and setting is lowered for the observer's elevation in meters
   elevationCorrection(elevation: number) {
     if (elevation <= 0) {
       return 0;
     }
-    /* Astronomical Algorithms does not cover the dip of the horizon (page 96).
-       Equation (8) from "Calculating Prayer Times" (حساب مواقيت الصلاة),
-       Mohammad Odeh, International Astronomical Center, 2001 (revised 2004),
-       section 4. The total combines the dip of the visible horizon below the
-       astronomical horizon (0.02917 * sqrt(h)) and the additional refraction
-       of the Sun's rays for an elevated observer (0.00617 * sqrt(h)).
-       See ELEVATION.md for details. */
+
+    // Meeus page 96 omits horizon dip; equation (8) from Odeh, Ref: docs/knowledge/solarTime.md:19
     return 0.035333 * Math.sqrt(elevation);
   },
 
-  /* The approximate transit nearest the expected transit, both as a fraction
-     of the UTC day. The expected transit defaults to local mean noon. The
-     result can fall outside 0 to 1 when the nearest transit is on the
-     previous or next UTC day. */
+  // Approximate transit as a UTC day fraction, defaulting to local mean noon and possibly outside 0 to 1
   approximateTransit(
     longitude: number,
     siderealTime: number,
@@ -204,14 +205,15 @@ const Astronomical = {
     const L = longitude;
     const Theta0 = siderealTime;
     const a2 = rightAscension;
-    /* Equation from page Astronomical Algorithms 102 */
+
+    // Meeus page 102; Ref: docs/knowledge/astronomy.md:112
     const Lw = L * -1;
     const m0 = normalizeToScale((a2 + Lw - Theta0) / 360, 1);
     const expected = expectedTransit ?? (12.0 - L / 15.0) / 24.0;
     return m0 + Math.round(expected - m0);
   },
 
-  /* The time at which the sun is at its highest point in the sky (in universal time) */
+  // The time at which the sun is at its highest point in the sky (in universal time)
   correctedTransit(
     approximateTransit: number,
     longitude: number,
@@ -226,7 +228,8 @@ const Astronomical = {
     const a2 = rightAscension;
     const a1 = previousRightAscension;
     const a3 = nextRightAscension;
-    /* Equation from page Astronomical Algorithms 102 */
+
+    // Meeus page 102; Ref: docs/knowledge/astronomy.md:112
     const Lw = L * -1;
     const Theta = unwindAngle(Theta0 + 360.985647 * m0);
     const a = unwindAngle(Astronomical.interpolateAngles(a2, a1, a3, m0));
@@ -260,9 +263,7 @@ const Astronomical = {
     const L = coordinates.longitude;
     const Phi = coordinates.latitude;
 
-    /* The altitude of the body at time m (a fraction of the day), with the
-       right ascension and declination interpolated to m.
-       Equations from Astronomical Algorithms page 103 */
+    // Altitude at day fraction m with interpolated right ascension and declination, Meeus page 103
     const Lw = L * -1;
     const altitudeAt = (m: number) => {
       const Theta = unwindAngle(Theta0 + 360.985647 * m);
@@ -276,13 +277,7 @@ const Astronomical = {
       };
     };
 
-    /* The altitude is highest at transit and lowest at the lower culmination,
-       and, since the declination changes only slightly over half a day,
-       changes monotonically between them. So the requested altitude is
-       reached once between transit and the adjacent lower culmination if, and
-       only if, it lies between the altitudes at those two instants (see Note 2
-       on page 104). The lower culmination is the transit across the opposite
-       meridian, L + 180°. */
+    // Altitude varies monotonically between transit and lower culmination, so h0 has one solution when between their altitudes (Meeus page 104 Note 2)
     const transit =
       Astronomical.correctedTransit(m0, L, Theta0, a2, a1, a3) / 24;
     const lowerCulmination =
@@ -300,14 +295,12 @@ const Astronomical = {
     ) {
       return NaN;
     }
-    // Bracket [lo, hi] around the solution, with the altitude above h0 on the
-    // transit side and below h0 on the lower culmination side.
+
+    // Bracket [lo, hi] around the solution, above h0 at transit and below h0 at lower culmination
     let lo = Math.min(transit, lowerCulmination);
     let hi = Math.max(transit, lowerCulmination);
 
-    /* Approximate time from equations (15.1) and (15.2) on page 102, using the
-       declination at 0h. If it does not exist or falls outside the bracket,
-       start from the middle of the bracket instead. */
+    // Approximate time from Meeus equations (15.1) and (15.2) on page 102 using declination at 0h, else the bracket midpoint
     const cosH0 =
       (Math.sin(degreesToRadians(h0)) -
         Math.sin(degreesToRadians(Phi)) * Math.sin(degreesToRadians(d2))) /
@@ -318,16 +311,7 @@ const Astronomical = {
       m = (lo + hi) / 2;
     }
 
-    /* Correct m by dm = (h - h0) / (360 cos δ cos φ sin H) (page 103),
-       repeating the calculation with the corrected m until the correction is
-       negligible, as in Example 15.a on page 104. Near the transit or the lower
-       culmination sin H approaches zero and this correction can overshoot, so
-       a correction that would leave the bracket, or that is not shrinking fast
-       enough, is replaced by halving the bracket, the binary search of
-       Astronomical Algorithms chapter 5 (page 52). The rule for switching
-       between the two is that of rtsafe in Numerical Recipes, section 9.4.
-       This always converges, to the same solution the textbook iteration
-       converges to when it does. */
+    // Newton correction dm = (h - h0) / (360 cos δ cos φ sin H) from Meeus page 103, with bisection fallback from rtsafe (Numerical Recipes 9.4)
     let dm = hi - lo;
     let previousDm = dm;
     for (let i = 0; i < 100; i++) {
@@ -341,6 +325,7 @@ const Astronomical = {
       } else {
         hi = m;
       }
+
       // Rate of change of the altitude, in degrees per day
       const slope =
         -360 *
@@ -358,6 +343,7 @@ const Astronomical = {
         dm = -f / slope;
         m = m + dm;
       }
+
       // About 0.1 milliseconds
       if (Math.abs(dm) < 1e-9) {
         break;
@@ -367,31 +353,27 @@ const Astronomical = {
     return m * 24;
   },
 
-  /* Interpolation of a value given equidistant
-        previous and next values and a factor
-        equal to the fraction of the interpolated
-        point's time over the time between values. */
+  // Interpolation of a value from equidistant previous and next values at the fraction n of the interval
   interpolate(y2: number, y1: number, y3: number, n: number) {
-    /* Equation from Astronomical Algorithms page 24 */
+    // Meeus page 24; Ref: docs/knowledge/astronomy.md:114
     const a = y2 - y1;
     const b = y3 - y2;
     const c = b - a;
     return y2 + (n / 2) * (a + b + n * c);
   },
 
-  /* Interpolation of three angles, accounting for
-        angle unwinding. */
+  // Interpolation of three angles, accounting for angle unwinding
   interpolateAngles(y2: number, y1: number, y3: number, n: number) {
-    /* Equation from Astronomical Algorithms page 24 */
+    // Meeus page 24; Ref: docs/knowledge/astronomy.md:114
     const a = unwindAngle(y2 - y1);
     const b = unwindAngle(y3 - y2);
     const c = b - a;
     return y2 + (n / 2) * (a + b + n * c);
   },
 
-  /* The Julian Day for the given Gregorian date components. */
+  // The Julian Day for the given Gregorian date components
   julianDay(year: number, month: number, day: number, hours = 0) {
-    /* Equation from Astronomical Algorithms page 60 */
+    // Meeus page 60; Ref: docs/knowledge/astronomy.md:103
 
     const trunc = Math.trunc;
 
@@ -408,9 +390,9 @@ const Astronomical = {
     return i0 + i1 + D + B - 1524.5;
   },
 
-  /* Julian century from the epoch. */
+  // Julian century from the epoch
   julianCentury(julianDay: number) {
-    /* Equation from Astronomical Algorithms page 163 */
+    // Meeus page 163; Ref: docs/knowledge/astronomy.md:104
     return (julianDay - 2451545.0) / 36525;
   },
 
@@ -420,6 +402,7 @@ const Astronomical = {
     year: number,
     sunrise: Date,
   ) {
+    // Seasonal morning twilight offset scaled by latitude
     const a = 75 + (28.65 / 55.0) * Math.abs(latitude);
     const b = 75 + (19.44 / 55.0) * Math.abs(latitude);
     const c = 75 + (32.74 / 55.0) * Math.abs(latitude);
@@ -452,6 +435,7 @@ const Astronomical = {
     sunset: Date,
     shafaq: ValueOf<typeof Shafaq>,
   ) {
+    // Seasonal evening twilight offset depends on latitude and Shafaq
     let a, b, c, d;
     if (shafaq === Shafaq.Ahmer) {
       a = 62 + (17.4 / 55.0) * Math.abs(latitude);
@@ -491,6 +475,7 @@ const Astronomical = {
   },
 
   daysSinceSolstice(dayOfYear: number, year: number, latitude: number) {
+    // Solstice-relative day count with hemisphere-dependent offsets
     let daysSinceSolstice: number;
     const northernOffset = 10;
     const southernOffset = isLeapYear(year) ? 173 : 172;

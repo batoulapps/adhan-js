@@ -1,5 +1,7 @@
-import { Rounding } from '../models/Rounding.js';
-import { ValueOf } from './TypeUtils.js';
+// Date arithmetic and rounding helpers
+
+import { Rounding } from '../models/rounding.js';
+import type { ValueOf } from './typeUtils.js';
 
 export function dateByAddingMinutes(date: Date, minutes: number) {
   return dateByAddingSeconds(date, minutes * 60);
@@ -19,9 +21,7 @@ export function roundedMinute(
     return new Date(date.getTime());
   }
 
-  // Like the Swift and Kotlin ports, drop sub-second residue (produced by the
-  // high-latitude night-portion path) and round the whole seconds, so a time
-  // already on an exact minute is its own ceiling.
+  // Like Swift and Kotlin, drop sub-second residue from high-latitude night portions and round whole seconds so exact minutes stay unchanged
   const seconds = Math.floor(date.getTime() / 1000);
   const minutes = seconds / 60;
   const rounded =
@@ -29,7 +29,7 @@ export function roundedMinute(
   return new Date(rounded * MILLISECONDS_PER_MINUTE);
 }
 
-/* Whether or not a year is a leap year (has 366 days). */
+// Whether a year is a leap year with 366 days
 export function isLeapYear(year: number) {
   if (year % 4 !== 0) {
     return false;
@@ -42,7 +42,7 @@ export function isLeapYear(year: number) {
   return true;
 }
 
-// Month is zero-based like Date.getUTCMonth(). January 1 is day 1.
+// Month is zero-based like Date.getUTCMonth, with January 1 as day 1
 export function dayOfYear(year: number, month: number, day: number) {
   const february = isLeapYear(year) ? 29 : 28;
   const daysInMonth = [31, february, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];

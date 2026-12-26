@@ -1,20 +1,20 @@
+// Geographic coordinates with longitude normalization
+
 export default class Coordinates {
-  /**
-   * @param latitude Degrees (value must be between -90 and 90).
-   * @param longitude Finite degrees, normalized to the range -180 to 180.
-   * @param utcOffset The location's UTC offset in hours at noon on the requested
-   *   date (between -12 and 14). Supply it near the International Date Line.
-   */
+  // Latitude in degrees, between -90 and 90
   constructor(
     public latitude: number,
+    // Longitude in finite degrees, normalized to -180 to 180
     public longitude: number,
+    // UTC offset in hours at local noon on the requested date, between -12 and 14
     public utcOffset?: number,
   ) {
     this.longitude = normalizeLongitude(longitude);
   }
 }
 
-/** @internal Keep the sign at 180° so local mean time distinguishes UTC+12 from UTC−12. */
+// Keep the sign at 180° so local mean time distinguishes UTC+12 from UTC−12 - Ref: docs/knowledge/solarTime.md:11
+/** @internal */
 export function normalizeLongitude(longitude: number) {
   if (!Number.isFinite(longitude)) {
     return longitude;

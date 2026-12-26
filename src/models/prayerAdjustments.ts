@@ -1,4 +1,6 @@
-/** Each calculation method and caller gets its own set of offsets in minutes. */
+// Per-method and per-caller minute offsets added to prayer times
+
+// Each calculation method and caller gets its own set of offsets in minutes
 export function createPrayerAdjustments() {
   return {
     fajr: 0,

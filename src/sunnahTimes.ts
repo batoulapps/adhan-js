@@ -1,16 +1,13 @@
+// Compute Qiyam times from an existing PrayerTimes instance
+
+import type PrayerTimes from './prayerTimes.js';
 import {
   dateByAddingSeconds,
   isValidDate,
   roundedMinute,
-} from './utils/DateUtils.js';
-import type PrayerTimes from './PrayerTimes.js';
+} from './utils/dateUtils.js';
 
-/**
- * Computes Qiyam times from an existing `PrayerTimes` instance.
- *
- * The following solar day's prayer times are resolved independently.
- * Check `isValid` even if today's prayer times were valid.
- */
+// Compute Qiyam times from tomorrow's prayer times; check isValid even when today's were valid
 export default class SunnahTimes {
   middleOfTheNight: Date;
   lastThirdOfTheNight: Date;
@@ -36,11 +33,7 @@ export default class SunnahTimes {
     );
   }
 
-  /**
-   * Whether both Sunnah times could be computed. This can be false even
-   * when the `PrayerTimes` passed into the constructor was valid, since
-   * this also depends on the following day's prayer times being resolvable.
-   */
+  // Whether both Sunnah times could be computed; tomorrow's prayer times must also be resolvable
   get isValid() {
     return (
       isValidDate(this.middleOfTheNight) &&
