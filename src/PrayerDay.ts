@@ -41,26 +41,52 @@ export function calculatePrayerDay(
     return null;
   }
 
-  // The night requires tomorrow's sunrise, even if seasonal adjustments
-  // could produce twilight times without it. Tomorrow's sunset is optional.
+  // The following night requires tomorrow's sunrise, even if seasonal
+  // adjustments could produce twilight times without it. Tomorrow's sunset is
+  // optional.
   const tomorrowSolarTime = solarTime.nextDay();
   const tomorrowSunrise = tomorrowSolarTime.utcDate(tomorrowSolarTime.sunrise);
   if (!isValidDate(tomorrowSunrise)) {
     return null;
   }
-  const night = (tomorrowSunrise.getTime() - sunsetTime.getTime()) / 1000;
+  const followingNight =
+    (tomorrowSunrise.getTime() - sunsetTime.getTime()) / 1000;
   const asrTime = solarTime.utcDate(
     solarTime.afternoon(shadowLength(parameters.madhab)),
   );
 
-  // Moonsighting Committee uses seasonal limits instead of night portions.
+  // Moonsighting Committee uses seasonal limits instead of night portions,
+  // except at high latitudes where Fajr and Isha use 1/7 of their own night.
   const seasonal = parameters.method === 'MoonsightingCommittee';
+  const useSeventh =
+    seasonal && Math.abs(coordinates.latitude) >= HIGH_LATITUDE_THRESHOLD;
+  let precedingNight = 0;
+  if (!seasonal || useSeventh) {
+    const yesterdaySolarTime = solarTime.addingDays(-1);
+    const yesterdaySunset = yesterdaySolarTime.utcDate(
+      yesterdaySolarTime.sunset,
+    );
+    if (!isValidDate(yesterdaySunset)) {
+      return null;
+    }
+    precedingNight = (sunriseTime.getTime() - yesterdaySunset.getTime()) / 1000;
+    if (precedingNight <= 0) {
+      return null;
+    }
+  }
+
   let safeFajr: Date;
   let safeIsha: Date;
   if (!seasonal) {
     const nightPortions = parameters.nightPortions(coordinates);
-    safeFajr = dateByAddingSeconds(sunriseTime, -nightPortions.fajr * night);
-    safeIsha = dateByAddingSeconds(sunsetTime, nightPortions.isha * night);
+    safeFajr = dateByAddingSeconds(
+      sunriseTime,
+      -nightPortions.fajr * precedingNight,
+    );
+    safeIsha = dateByAddingSeconds(
+      sunsetTime,
+      nightPortions.isha * followingNight,
+    );
   } else {
     const { year, dayOfYear } = solarTime.localDate;
     safeFajr = Astronomical.seasonAdjustedMorningTwilight(
@@ -78,10 +104,8 @@ export function calculatePrayerDay(
     );
   }
 
-  const useSeventh =
-    seasonal && Math.abs(coordinates.latitude) >= HIGH_LATITUDE_THRESHOLD;
   let fajrTime = useSeventh
-    ? dateByAddingSeconds(sunriseTime, -night / 7)
+    ? dateByAddingSeconds(sunriseTime, -precedingNight / 7)
     : solarTime.utcDate(solarTime.hourAngle(-parameters.fajrAngle, false));
 
   if (!hasMinimumGap(fajrTime, sunriseTime) || safeFajr > fajrTime) {
@@ -93,7 +117,7 @@ export function calculatePrayerDay(
     ishaTime = dateByAddingMinutes(sunsetTime, parameters.ishaInterval);
   } else {
     ishaTime = useSeventh
-      ? dateByAddingSeconds(sunsetTime, night / 7)
+      ? dateByAddingSeconds(sunsetTime, followingNight / 7)
       : solarTime.utcDate(solarTime.hourAngle(-parameters.ishaAngle, true));
 
     if (!hasMinimumGap(sunsetTime, ishaTime) || safeIsha < ishaTime) {

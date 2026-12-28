@@ -1,5 +1,7 @@
 import Coordinates from '../src/models/Coordinates.js';
 import CalculationMethod from '../src/models/CalculationMethod.js';
+import HighLatitudeRule from '../src/models/HighLatitudeRule.js';
+import { Rounding } from '../src/models/Rounding.js';
 import SolarTime from '../src/astronomy/SolarTime.js';
 import PrayerTimes from '../src/PrayerTimes.js';
 import { PolarCircleResolution } from '../src/models/PolarCircleResolution.js';
@@ -9,7 +11,7 @@ import {
   shiftPrayerDay,
   type PrayerDay,
 } from '../src/PrayerDay.js';
-import { assert, describe, it, expect } from 'vitest';
+import { assert, describe, it, expect, vi } from 'vitest';
 
 describe('calculatePrayerDay', () => {
   const params = CalculationMethod.MuslimWorldLeague();
@@ -52,6 +54,119 @@ describe('calculatePrayerDay', () => {
     );
 
     expect(result).toBeNull();
+  });
+
+  it('uses the preceding night for Fajr and the following night for Isha on lengthening nights', () => {
+    // Reproduces batoulapps/Adhan#119: July 14 and 15, 2027 at 65N, 0E UTC.
+    const coordinates = new Coordinates(65, 0, 0);
+    const mwl = CalculationMethod.MuslimWorldLeague();
+    mwl.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
+    mwl.rounding = Rounding.Nearest;
+
+    const july14 = new PrayerTimes(coordinates, new Date(2027, 6, 14), mwl);
+    const july15 = new PrayerTimes(coordinates, new Date(2027, 6, 15), mwl);
+
+    expect(july14.isValid).toBe(true);
+    expect(july15.isValid).toBe(true);
+    expect(july14.isha).toEqual(new Date(Date.UTC(2027, 6, 15, 0, 6)));
+    expect(july15.fajr).toEqual(new Date(Date.UTC(2027, 6, 15, 0, 6)));
+  });
+
+  it('uses the preceding night for Fajr and the following night for Isha on shortening nights', () => {
+    const coordinates = new Coordinates(65, 0, 0);
+    const mwl = CalculationMethod.MuslimWorldLeague();
+    mwl.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
+    mwl.rounding = Rounding.Nearest;
+
+    const may25 = new PrayerTimes(coordinates, new Date(2027, 4, 25), mwl);
+    const may26 = new PrayerTimes(coordinates, new Date(2027, 4, 26), mwl);
+
+    expect(may25.isValid).toBe(true);
+    expect(may26.isValid).toBe(true);
+    expect(may25.isha).toEqual(may26.fajr);
+  });
+
+  it('uses consecutive solar nights for Moonsighting Committee one-seventh limits at high latitudes', () => {
+    const coordinates = new Coordinates(65, 0, 0);
+    const date = new Date(2027, 6, 15);
+    const seasonal = CalculationMethod.MoonsightingCommittee();
+    seasonal.rounding = Rounding.None;
+
+    const solar = SolarTime.forDate(date, coordinates);
+    const prevSunset = solar
+      .addingDays(-1)
+      .utcDate(solar.addingDays(-1).sunset);
+    const todaySunrise = solar.utcDate(solar.sunrise);
+    const todaySunset = solar.utcDate(solar.sunset);
+    const nextSunrise = solar.nextDay().utcDate(solar.nextDay().sunrise);
+
+    const precedingNight =
+      (todaySunrise.getTime() - prevSunset.getTime()) / 1000;
+    const followingNight =
+      (nextSunrise.getTime() - todaySunset.getTime()) / 1000;
+
+    const day = calculatePrayerDay(solar, seasonal);
+    assert.isNotNull(day);
+    expect(day.fajr.getTime()).toBe(
+      Math.round(todaySunrise.getTime() - (precedingNight / 7) * 1000),
+    );
+    expect(day.isha.getTime()).toBe(
+      Math.round(todaySunset.getTime() + (followingNight / 7) * 1000),
+    );
+  });
+
+  it('requires the previous sunset only when the calculation uses the preceding night', () => {
+    const coordinates = new Coordinates(66, 0, 0);
+    const date = new Date(2027, 6, 2);
+    const solar = SolarTime.forDate(date, coordinates);
+    const prev = solar.addingDays(-1);
+    const prevMissingSunset = Object.create(prev) as SolarTime;
+    Object.defineProperty(prevMissingSunset, 'sunset', { value: NaN });
+
+    const origAddingDays = solar.addingDays.bind(solar);
+    vi.spyOn(solar, 'addingDays').mockImplementation((days: number) =>
+      days === -1 ? prevMissingSunset : origAddingDays(days),
+    );
+
+    const mwl = CalculationMethod.MuslimWorldLeague();
+    mwl.polarCircleResolution = PolarCircleResolution.Unresolved;
+    expect(calculatePrayerDay(solar, mwl)).toBeNull();
+
+    const seasonalHigh = CalculationMethod.MoonsightingCommittee();
+    seasonalHigh.polarCircleResolution = PolarCircleResolution.Unresolved;
+    expect(calculatePrayerDay(solar, seasonalHigh)).toBeNull();
+
+    vi.restoreAllMocks();
+
+    // Below 55 degrees, Moonsighting Committee uses seasonal twilight rather
+    // than the preceding night, so a missing previous sunset must not fail it.
+    const midCoords = new Coordinates(50, 0, 0);
+    const midSolar = SolarTime.forDate(date, midCoords);
+    const midPrev = midSolar.addingDays(-1);
+    const midPrevMissing = Object.create(midPrev) as SolarTime;
+    Object.defineProperty(midPrevMissing, 'sunset', { value: NaN });
+    const midOrigAddingDays = midSolar.addingDays.bind(midSolar);
+    vi.spyOn(midSolar, 'addingDays').mockImplementation((days: number) =>
+      days === -1 ? midPrevMissing : midOrigAddingDays(days),
+    );
+
+    const seasonalMid = CalculationMethod.MoonsightingCommittee();
+    expect(calculatePrayerDay(midSolar, seasonalMid)).not.toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('uses consecutive solar days across the International Date Line', () => {
+    const coordinates = new Coordinates(65, 179.9, 12);
+    const mwl = CalculationMethod.MuslimWorldLeague();
+    mwl.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
+    mwl.rounding = Rounding.Nearest;
+
+    const july14 = new PrayerTimes(coordinates, new Date(2027, 6, 14), mwl);
+    const july15 = new PrayerTimes(coordinates, new Date(2027, 6, 15), mwl);
+
+    expect(july14.isValid).toBe(true);
+    expect(july15.isValid).toBe(true);
+    expect(july14.isha).toEqual(july15.fajr);
   });
 });
 

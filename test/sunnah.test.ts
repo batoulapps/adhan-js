@@ -101,7 +101,7 @@ test('getting sunnah times for the Oslo timezone', () => {
   const date2 = new Date(2016, 6, 2);
   const p2 = new PrayerTimes(coords, date2, params);
   expect(moment(p2.fajr).tz('Europe/Oslo').format('M/D/YY, h:mm A')).toBe(
-    '7/2/16, 1:20 AM',
+    '7/2/16, 1:21 AM',
   );
 
   const sunnah = new SunnahTimes(p1);
@@ -112,7 +112,7 @@ test('getting sunnah times for the Oslo timezone', () => {
     moment(sunnah.lastThirdOfTheNight)
       .tz('Europe/Oslo')
       .format('M/D/YY, h:mm A'),
-  ).toBe('7/2/16, 12:27 AM');
+  ).toBe('7/2/16, 12:28 AM');
 });
 
 test('getting sunnah times for US DST change', () => {
