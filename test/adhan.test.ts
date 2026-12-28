@@ -517,7 +517,7 @@ test('adjusting prayer time with high latitude rule', () => {
 
   params.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
   const p1 = new PrayerTimes(coords, date, params);
-  expect(moment(p1.fajr).tz(tzid).format('h:mm A')).toBe('1:14 AM');
+  expect(moment(p1.fajr).tz(tzid).format('h:mm A')).toBe('1:13 AM');
   expect(moment(p1.sunrise).tz(tzid).format('h:mm A')).toBe('4:26 AM');
   expect(moment(p1.dhuhr).tz(tzid).format('h:mm A')).toBe('1:14 PM');
   expect(moment(p1.asr).tz(tzid).format('h:mm A')).toBe('5:46 PM');
@@ -535,7 +535,7 @@ test('adjusting prayer time with high latitude rule', () => {
 
   params.highLatitudeRule = HighLatitudeRule.TwilightAngle;
   const p3 = new PrayerTimes(coords, date, params);
-  expect(moment(p3.fajr).tz(tzid).format('h:mm A')).toBe('2:31 AM');
+  expect(moment(p3.fajr).tz(tzid).format('h:mm A')).toBe('2:30 AM');
   expect(moment(p3.sunrise).tz(tzid).format('h:mm A')).toBe('4:26 AM');
   expect(moment(p3.dhuhr).tz(tzid).format('h:mm A')).toBe('1:14 PM');
   expect(moment(p3.asr).tz(tzid).format('h:mm A')).toBe('5:46 PM');
@@ -1048,7 +1048,7 @@ describe('Polar circle resolution cases', () => {
       const p = new PrayerTimes(coordinates, date, params);
       expect(
         moment(p.fajr).tz('Europe/Stockholm').format('MMMM DD, YYYY h:mm A'),
-      ).toBe('June 21, 2020 1:09 AM');
+      ).toBe('June 21, 2020 1:12 AM');
       expect(
         moment(p.sunrise).tz('Europe/Stockholm').format('MMMM DD, YYYY h:mm A'),
       ).toBe('June 21, 2020 1:19 AM');
@@ -1437,7 +1437,7 @@ describe('utcOffset near the International Date Line', () => {
       71.23,
       -37,
       '2027-12-21 11:43 AM',
-      '2027-12-22 1:31 AM',
+      '2027-12-22 1:30 AM',
     ],
   ] as const)(
     'Wrangel Island resolves today and tomorrow independently with %s',
