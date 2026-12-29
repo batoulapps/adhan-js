@@ -36,6 +36,12 @@ function parseParams(data: {
     params = CalculationMethod.Qatar();
   } else if (method === 'Singapore') {
     params = CalculationMethod.Singapore();
+  } else if (method === 'Malaysia') {
+    params = CalculationMethod.Malaysia();
+  } else if (method === 'MalaysiaKelantan') {
+    params = CalculationMethod.MalaysiaKelantan();
+  } else if (method === 'Indonesia') {
+    params = CalculationMethod.Indonesia();
   } else if (method === 'Turkey') {
     params = CalculationMethod.Turkey();
   } else if (method === 'Tehran') {

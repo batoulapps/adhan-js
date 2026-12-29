@@ -78,6 +78,50 @@ const CalculationMethod = {
     return params;
   },
 
+  // Jabatan Kemajuan Islam Malaysia (JAKIM)
+  Malaysia() {
+    const params = new CalculationParameters('Malaysia', 18, 18);
+    params.methodAdjustments = {
+      ...params.methodAdjustments,
+      sunrise: -1,
+      dhuhr: 1,
+    };
+    params.rounding = Rounding.Up;
+    return params;
+  },
+
+  // Kelantan, Malaysia
+  MalaysiaKelantan() {
+    const params = new CalculationParameters('MalaysiaKelantan', 18, 17);
+    params.methodAdjustments = {
+      ...params.methodAdjustments,
+      sunrise: -1,
+      dhuhr: 1,
+    };
+    params.rounding = Rounding.Up;
+    return params;
+  },
+
+  // Kementerian Agama Republik Indonesia (Kemenag)
+  Indonesia() {
+    const params = new CalculationParameters('Indonesia', 20, 18, 0, 1);
+    // Kemenag adds 2 minutes to each prayer and subtracts 2 from sunrise.
+    // Sunrise loses 2 more to approximate rounding down instead of up and
+    // the difference in sunrise angle. The extra minute for Dhuhr matches
+    // Kemenag's published timetable.
+    params.methodAdjustments = {
+      ...params.methodAdjustments,
+      fajr: 2,
+      sunrise: -4,
+      dhuhr: 3,
+      asr: 2,
+      maghrib: 2,
+      isha: 2,
+    };
+    params.rounding = Rounding.Up;
+    return params;
+  },
+
   // Institute of Geophysics, University of Tehran
   Tehran() {
     const params = new CalculationParameters('Tehran', 17.7, 14, 0, 4.5);

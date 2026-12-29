@@ -320,6 +320,54 @@ test('calculating times for the egyptian method', () => {
   expect(moment(p.isha).tz('Africa/Cairo').format('h:mm A')).toBe('6:29 PM');
 });
 
+test('Singapore, Malaysia and Indonesia calculation methods', () => {
+  const none = { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+
+  expect(CalculationMethod.Singapore()).toMatchObject({
+    method: 'Singapore',
+    fajrAngle: 20,
+    ishaAngle: 18,
+    ishaInterval: 0,
+    rounding: Rounding.Up,
+    methodAdjustments: { ...none, dhuhr: 1 },
+  });
+
+  const malaysia = {
+    method: 'Malaysia',
+    fajrAngle: 18,
+    ishaAngle: 18,
+    ishaInterval: 0,
+    rounding: Rounding.Up,
+    methodAdjustments: { ...none, sunrise: -1, dhuhr: 1 },
+  };
+  expect(CalculationMethod.Malaysia()).toMatchObject(malaysia);
+  expect(CalculationMethod.Malaysia().maghribAngle).toBeFalsy();
+
+  expect(CalculationMethod.MalaysiaKelantan()).toMatchObject({
+    ...malaysia,
+    method: 'MalaysiaKelantan',
+    ishaAngle: 17,
+  });
+  expect(CalculationMethod.MalaysiaKelantan().maghribAngle).toBeFalsy();
+
+  expect(CalculationMethod.Indonesia()).toMatchObject({
+    method: 'Indonesia',
+    fajrAngle: 20,
+    maghribAngle: 1,
+    ishaAngle: 18,
+    ishaInterval: 0,
+    rounding: Rounding.Up,
+    methodAdjustments: {
+      fajr: 2,
+      sunrise: -4,
+      dhuhr: 3,
+      asr: 2,
+      maghrib: 2,
+      isha: 2,
+    },
+  });
+});
+
 test('calculating times for the singapore method', () => {
   const date = new Date(2021, 5, 14);
   const params = CalculationMethod.Singapore();
