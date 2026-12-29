@@ -59,7 +59,7 @@ export default class CalculationParameters {
     // if this value is greater than 0 then ishaAngle is not used.
     public ishaInterval = 0,
     // Angle of the sun below the horizon used for calculating Maghrib.
-    // Only used by the Tehran method to account for lightness in the sky.
+    // Used by the Tehran and Indonesia methods.
     public maghribAngle = 0,
   ) {
     if (this.method === null) {
