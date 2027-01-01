@@ -97,6 +97,14 @@ const CalculationMethod = {
     return params;
   },
 
+  // Algerian Ministry of Religious Affairs and Wakfs
+  Algeria() {
+    const params = new CalculationParameters('Algeria', 18, 17);
+    params.methodAdjustments.maghrib = 3;
+    params.rounding = Rounding.Up;
+    return params;
+  },
+
   // Other
   Other() {
     return new CalculationParameters('Other', 0, 0);
