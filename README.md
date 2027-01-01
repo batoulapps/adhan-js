@@ -262,6 +262,13 @@ var qiblaDirection = Qibla(coordinates);
 
 See `example.html` for a full browser based example.
 
+## Apps using Adhan
+
+Examples of apps that are using Adhan JS. Open a PR to add yours to the list.
+
+- [Simple Prayer](https://github.com/majani-plus/simple-prayer-app)
+- [IslamicPrayerTime.org](https://islamicprayertime.org/)
+
 ## Migration
 
 Migrating from version 3.x? Read the [migration guide](MIGRATION.md)
