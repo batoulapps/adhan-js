@@ -304,6 +304,23 @@ test('calculating times for turkey method', () => {
   expect(moment(p.isha).tz('Europe/Istanbul').format('h:mm A')).toBe('9:19 PM'); // original time 9:18 PM
 });
 
+test.each([
+  ['2025-10-01', '05:18 06:44 12:38 15:58 18:34 19:52'], // original times Fajr 05:17, Maghrib 18:35
+  ['2026-01-01', '06:28 08:01 12:52 15:25 17:46 19:10'],
+  ['2026-05-01', '04:18 05:55 12:45 16:32 19:40 21:08'],
+])('calculating times for the algeria method on %s', (day, expected) => {
+  // values for Algiers from https://marw.gov.dz/media/calendrier/1447/Alger.pdf
+  const p = new PrayerTimes(
+    new Coordinates(36.7538, 3.0588),
+    moment(day).toDate(),
+    CalculationMethod.Algeria(),
+  );
+  const times = [p.fajr, p.sunrise, p.dhuhr, p.asr, p.maghrib, p.isha];
+  expect(
+    times.map((t) => moment(t).tz('Africa/Algiers').format('HH:mm')).join(' '),
+  ).toBe(expected);
+});
+
 test('calculating times for the egyptian method', () => {
   const date = new Date(2020, 0, 1);
   const params = CalculationMethod.Egyptian();
